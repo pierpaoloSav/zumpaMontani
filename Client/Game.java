@@ -1,12 +1,9 @@
 package Client;
 
-import javax.swing.*;
-import java.awt.*;
-
 import Client.Ui.GameUi;
 import Model.GameData;
-
-//TODO ui input with a controller
+import java.awt.*;
+import javax.swing.*;
 
 public class Game {
     public static void main(String[] args) {
@@ -15,6 +12,7 @@ public class Game {
         SwingUtilities.invokeLater(() -> {
             JFrame frame = new JFrame("Zumpa Motani");
             GameUi game = new GameUi();
+            new GameController(comm, game);
 
             // Config window
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

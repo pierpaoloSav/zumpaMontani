@@ -2,18 +2,23 @@ package Client.Ui;
 
 //TODO improve and add special cards
 
-import javax.swing.*;
+import Model.*;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import Model.*;
+import javax.swing.*;
 
 public class GameUi extends JPanel {
 
     private static final int MAX_PLAYERS = 30;
     private static final int MARGIN = 25;
+
+    private static final int BUTTON_WIDTH = 110;
+    private static final int BUTTON_HEIGHT = 40;
+    private static final int BUTTON_GAP = 12;
+    private static final int BUTTON_MARGIN = 20;
 
     private final List<PlayerUi> players = new ArrayList<>();
 
@@ -26,10 +31,36 @@ public class GameUi extends JPanel {
     private final Color borderColor =
         new Color(210, 180, 110);
 
+    private final JButton stayButton = new JButton("Stai");
+    private final JButton changeButton = new JButton("Cambia");
+
     public GameUi() {
         setLayout(null);
         setBackground(new Color(22, 24, 32));
         setOpaque(true);
+
+        setupActionButton(stayButton, new Color(200, 40, 40));
+        setupActionButton(changeButton, new Color(40, 90, 200));
+
+        add(stayButton);
+        add(changeButton);
+    }
+
+    private void setupActionButton(JButton button, Color color) {
+        button.setBackground(color);
+        button.setForeground(Color.WHITE);
+        button.setFont(button.getFont().deriveFont(Font.BOLD, 14f));
+        button.setFocusPainted(false);
+        button.setOpaque(true);
+        button.setBorderPainted(false);
+    }
+
+    public JButton getStayButton() {
+        return stayButton;
+    }
+
+    public JButton getChangeButton() {
+        return changeButton;
     }
 
     public void setGameData(GameData gameData) {
@@ -105,6 +136,10 @@ public class GameUi extends JPanel {
         players.clear();
         removeAll();
 
+        // removeAll() also removes the action buttons: put them back
+        add(stayButton);
+        add(changeButton);
+
         revalidate();
         repaint();
     }
@@ -137,6 +172,14 @@ public class GameUi extends JPanel {
         if (width <= 0 || height <= 0) {
             return;
         }
+
+        // Action buttons, bottom right
+        int buttonY = height - BUTTON_MARGIN - BUTTON_HEIGHT;
+        int changeX = width - BUTTON_MARGIN - BUTTON_WIDTH;
+        int stayX = changeX - BUTTON_GAP - BUTTON_WIDTH;
+
+        stayButton.setBounds(stayX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
+        changeButton.setBounds(changeX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
 
         double centerX = width / 2.0;
         double centerY = height / 2.0;

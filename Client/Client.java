@@ -7,6 +7,8 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.Scanner;
 
+//TODO progetta un modo elegante per fare il protocollo
+
 public class Client {
     // Connection variables
     private final String name;
@@ -44,16 +46,18 @@ public class Client {
         input.close();
     }
 
-    public ObjectInputStream getInput() {
-        return input;
-    }
-
-    public ObjectOutputStream getOutput() {
-        return output;
-    }
-
     public GameData getGameData() {
         return this.data;
+    }
+
+    public void change() throws IOException {
+        output.writeObject("P1");
+        output.flush();
+    }
+
+    public void stay() throws IOException {
+        output.writeObject("P0");
+        output.flush();
     }
 
     public void run() {
@@ -79,8 +83,8 @@ public class Client {
                                 roomData.setActionTimer(10);
                                 roomData.setTimeoutKick(60);
                                 
-                                getOutput().writeObject("R01");
-                                getOutput().writeObject(roomData);
+                                output.writeObject("R01");
+                                output.writeObject(roomData);
                             } catch (IOException e) {
                                 System.err.println("Error in stream output: " + e.getMessage());
                             }
@@ -92,15 +96,15 @@ public class Client {
                                 namePin.add("12345");
                                 namePin.add("Pierpi133");
                                 
-                                getOutput().writeObject("R02");
-                                getOutput().writeObject(namePin);
+                                output.writeObject("R02");
+                                output.writeObject(namePin);
                             } catch (IOException e) {
                                 System.err.println("Error in stream output: " + e.getMessage());
                             }
                         }
                         else {
                             try {
-                                getOutput().writeObject(in);
+                                output.writeObject(in);
                             } catch (IOException e) {
                                 System.err.println("Error in stream output: " + e.getMessage());
                             }
@@ -114,7 +118,7 @@ public class Client {
             while (true) {
                 try {
                     // Protocol response
-                    Object message = getInput().readObject();
+                    Object message = input.readObject();
 
                     if (message instanceof String msg) {
                         if (msg.equals("0")) {
@@ -143,7 +147,7 @@ public class Client {
                         }
 
                         if (msg.equals("PD")) {
-                            data = (GameData)getInput().readObject();
+                            data = (GameData)input.readObject();
                             System.out.println(data.toString());
                         }
                         if (msg.equals("P")) {
@@ -151,7 +155,7 @@ public class Client {
                         }
 
                         if (msg.equals("V")) {
-                            Object data = (String)getInput().readObject();
+                            Object data = (String)input.readObject();
                             System.out.println("VINCITORE: " + data);
                         }
                     }

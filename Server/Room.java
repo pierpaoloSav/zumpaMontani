@@ -23,7 +23,7 @@ public class Room extends Thread {
     // Game variables
         // SYNCHRONIZED IN INDEX
         private final ArrayList<ServerThread> turn; 
-        private final ArrayList<String> turnNicks; 
+        private final ArrayList<String> turnNicks;  
     private GameData gameData; 
     private HashSet<String> uncoveredCards; 
     
@@ -318,6 +318,12 @@ public class Room extends Thread {
                     // Blocks and jumps dont choice
                     if (p.getCardValue() == BLOCK_VALUE || p.getCardValue() == JUMP_VALUE) {
                         p.setMyTurn(false); 
+                        //waiting time so people dont know they have a jump or a block
+                        try {
+                            Thread.sleep(3000);
+                        } catch (InterruptedException e) {
+                            System.err.println("Error sleeping: " + e.getMessage());
+                        }
                         continue;
                     }
 
@@ -325,15 +331,22 @@ public class Room extends Thread {
                     client.askPlay();
                     boolean choice;
                     synchronized (client) {
-                        //TODO action timer, timeout kick
+                        long deadline = System.currentTimeMillis() + (roomData.getActionTimer()*1000);   // ms
 
                         while (clientData == null && client.isConnected()) {
+                            //TODO time out kick
+                            // Action timer
+                            long remaining = deadline - System.currentTimeMillis();
+                            if (remaining <= 0) break;               
+
                             try {
-                                client.wait();
+                                client.wait(remaining);
                             } catch (InterruptedException e) {
                                 System.err.println("Error reading data: " + e.getMessage());
+                                break;
                             }
                         }
+
                         if (clientData != null)
                             choice = (Boolean)clientData;
                         else 
