@@ -10,23 +10,18 @@ import java.util.List;
 import java.util.Random;
 
 public class Room extends Thread {
-    // Connection variables
-        // SYNCHRONIZED IN INDEX
-        private final ArrayList<ServerThread> pool;
-        private final ArrayList<String> nicknames;
-        private ServerThread admin;
-    private volatile boolean gameStarted = false;
-    
-    private RoomData roomData;
-    private Object clientData = null;
+    // Clients
+    private PlayersHandler pool;
+    private PlayersHandler turn;
+    private ServerThread admin;
     
     // Game variables
-        // SYNCHRONIZED IN INDEX
-        private final ArrayList<ServerThread> turn; 
-        private final ArrayList<String> turnNicks;  
+    private volatile boolean gameStarted = false;
+    private RoomData roomData;
+    private Object clientData = null;
     private GameData gameData; 
     private HashSet<String> uncoveredCards; 
-    
+
     // Deck
     private final Deque<String> deck = new ArrayDeque<>();
     private final String COVERED_CODE = "000";
@@ -36,22 +31,20 @@ public class Room extends Thread {
     private final int JUMP_VALUE = 9;
 
     public Room(RoomData data) {
-        this.pool = new ArrayList<>();
-        this.nicknames = new ArrayList<>();
+        this.pool = new PlayersHandler();
+        this.turn = new PlayersHandler();
         this.admin = null;
+        
         this.roomData = data;
-
-        this.turn = new ArrayList<>();
-        this.turnNicks = new ArrayList<>();
         this.gameData = new GameData();
         this.uncoveredCards = new HashSet<>();
     }
 
     public synchronized void closeRoom() {
-        for (ServerThread client : pool) {
+        for (Player p : pool) {
             try {
-                client.notifyClose();
-                client.close();
+                p.getClient().notifyClose();
+                p.getClient().close();
             } catch (Exception e) {
                 System.err.println("Error in closing a room: " + e.getMessage());
             }
@@ -62,17 +55,15 @@ public class Room extends Thread {
         if (this.roomData.getPin().equals(pin) && 
             this.roomData.getMaxPlayers() > this.pool.size()
         ) {
-            this.pool.add(client);
-
             // Unique nickname 
-            if (this.nicknames.contains(nickname)) {
+            if (this.pool.containsByNickname(nickname)) {
                 int i = 1;
-                while (this.nicknames.contains(nickname+String.valueOf(i))) {
+                while (this.pool.containsByNickname(nickname+String.valueOf(i))) {
                     i++;
                 }
                 nickname += String.valueOf(i);
             }
-            this.nicknames.add(nickname); 
+            this.pool.add(new Player(nickname, client)); 
 
             System.out.println("N client: " + this.pool.size());
 
@@ -85,23 +76,22 @@ public class Room extends Thread {
     }
 
     public synchronized void removeClient(ServerThread client) throws Exception {
-        if (this.pool.contains(client)) {
+        if (this.pool.containsByClient(client)) {
             // Remove from pool
-            this.nicknames.remove(pool.indexOf(client));
-            this.pool.remove(client);
+            this.pool.removeByClient(client);
 
             // Remove from turn
-            if (turn.contains(client)) {
-                String nick = turnNicks.get(this.turn.indexOf(client));
-                
+            if (this.turn.containsByClient(client)) {
+                String nick = this.turn.getByClient(client).getNickname();
+
                 if (this.gameData.getPlayerByName(nick).isDealer()) {
-                    int d = this.turnNicks.indexOf(nick) - 1;
+                    int d = this.turn.indexOfNickname(nick) - 1;
                     String ds;
                     if (d == -1) {
-                        ds = this.turnNicks.getLast();
+                        ds = this.turn.getLast().getNickname();
                     }
                     else {
-                        ds = this.turnNicks.get(d);
+                        ds = this.turn.get(d).getNickname();
                     }
 
                     this.gameData.getPlayerByName(ds).setDealer(true);
@@ -109,13 +99,12 @@ public class Room extends Thread {
 
                 //remove
                 this.gameData.removePlayerByName(nick);
-                this.turnNicks.remove(nick);
-                this.turn.remove(client);
+                this.turn.removeByClient(client);
             }
 
             // Find new admin (take the first)
             if (client == this.admin) {
-                this.admin = this.pool.get(0);
+                this.admin = this.pool.get(0).getClient();
             }
         }
         else {
@@ -124,19 +113,26 @@ public class Room extends Thread {
     }
 
     public synchronized void playerToSpectator(ServerThread client) {
-        if (turn.contains(client)) {
-            String nick = turnNicks.get(this.turn.indexOf(client));
-            
+        if (this.turn.containsByClient(client)) {
+            String nick = this.turn.getByClient(client).getNickname();
+
             // Put dealer the previous player
             if (this.gameData.getPlayerByName(nick).isDealer()) {
-                String prev = this.turnNicks.get(this.turnNicks.indexOf(nick)-1);
-                this.gameData.getPlayerByName(prev).setDealer(true);
+                int d = this.turn.indexOfNickname(nick) - 1;
+                String ds;
+                if (d == -1) {
+                    ds = this.turn.getLast().getNickname();
+                }
+                else {
+                    ds = this.turn.get(d).getNickname();
+                }
+
+                this.gameData.getPlayerByName(ds).setDealer(true);
             }
 
             //remove
             this.gameData.removePlayerByName(nick);
-            this.turnNicks.remove(nick);
-            this.turn.remove(client);
+            this.turn.removeByClient(client);
         }
     }
 
@@ -146,9 +142,9 @@ public class Room extends Thread {
             this.pool.size() >= this.roomData.getMinPlayers()
         ) {
             // Notify all the other clients
-            for (ServerThread client : this.pool) {
-                if (client != this.admin)
-                    client.notifyGameStart();
+            for (Player p : this.pool) {
+                if (p.getClient() != this.admin)
+                    p.getClient().notifyGameStart();
             }
 
             System.out.println("GAME STARTING");
@@ -190,8 +186,8 @@ public class Room extends Thread {
     }
 
     private synchronized void broadcastPublicGameData() { 
-        for (ServerThread client : this.pool) {
-            client.sendGameData(gameData);
+        for (Player p : this.pool) {
+            p.getClient().sendGameData(gameData);
         }
     }
 
@@ -203,10 +199,10 @@ public class Room extends Thread {
             p.setCard(COVERED_CODE);
         }
 
-        for (ServerThread client : this.pool) {
-            if (this.turn.contains(client)) {
+        for (Player p : this.pool) {
+            if (this.turn.containsByClient(p.getClient())) {
                 //get info
-                String name = this.nicknames.get(this.pool.indexOf(client));
+                String name = p.getNickname();
                 GameData temp = new GameData(base);
                 String card = gameData.getPlayerByName(name).getCard();
 
@@ -214,10 +210,10 @@ public class Room extends Thread {
                 temp.getPlayerByName(name).setCard(card);
 
                 //send
-                client.sendGameData(temp);
+                p.getClient().sendGameData(temp);
             }
             else {
-                client.sendGameData(base);
+                p.getClient().sendGameData(base);
             }
         }
     }
@@ -237,15 +233,15 @@ public class Room extends Thread {
             // Init gameData
             gameData = new GameData();
             synchronized (this) {
-                for (String nickname : nicknames) {
-                    PlayerData temp = new PlayerData(nickname, roomData.getnLives());
+                for (Player p : pool) {
+                    PlayerData temp = new PlayerData(p.getNickname(), roomData.getnLives());
                     gameData.addPlayer(temp);
                 }
             }
 
             // Game loop
             while (gameStarted) {
-                
+
                 // Prepare class variables
                 shuffleDeck();
                 uncoveredCards.clear();
@@ -282,8 +278,7 @@ public class Room extends Thread {
 
                     // Build the turn
                     turn.clear();
-                    turnNicks.clear();
-                    int dealerIndex = nicknames.indexOf(dealerNick);
+                    int dealerIndex = turn.indexOfNickname(dealerNick);
 
                     // Make the turn based on dealer
                     int j = dealerIndex + 1;
@@ -292,8 +287,7 @@ public class Room extends Thread {
 
                         String nickname = gameData.getPlayer(j).getNick();
 
-                        turnNicks.add(nickname);
-                        turn.add(pool.get(nicknames.indexOf(nickname)));
+                        turn.add(new Player(nickname, pool.getByNickname(nickname).getClient()));
 
                         j++;
                     }
@@ -301,43 +295,38 @@ public class Room extends Thread {
 
                 // Deal cards
                 for (int i = 0; i < turn.size(); i++) {
-                    gameData.getPlayerByName(turnNicks.get(i)).setCard(deck.peekFirst());
+                    gameData.getPlayerByName(turn.get(i).getNickname()).setCard(deck.peekFirst());
                     deck.removeFirst();
                 }
-                
+
                 // Turn
-                for (int i = 0; i < turnNicks.size(); i++) {
-                    String nick = turnNicks.get(i);
-                    ServerThread client = turn.get(i);
+                for (int i = 0; i < turn.size(); i++) {
+                    String nick = turn.get(i).getNickname();
+                    ServerThread client = turn.get(i).getClient();
                     PlayerData p = gameData.getPlayerByName(nick);
                     p.setMyTurn(true);
 
                     // Update clients
                     broadcastGameData();
 
-                    // Blocks and jumps dont choice
-                    if (p.getCardValue() == BLOCK_VALUE || p.getCardValue() == JUMP_VALUE) {
-                        p.setMyTurn(false); 
-                        //waiting time so people dont know they have a jump or a block
-                        try {
-                            Thread.sleep(3000);
-                        } catch (InterruptedException e) {
-                            System.err.println("Error sleeping: " + e.getMessage());
-                        }
-                        continue;
-                    }
-
                     // Wait the choice
                     client.askPlay();
                     boolean choice;
                     synchronized (client) {
-                        long deadline = System.currentTimeMillis() + (roomData.getActionTimer()*1000);   // ms
+                        long deadline = System.currentTimeMillis() + (roomData.getActionTimer()*1000);
 
                         while (clientData == null && client.isConnected()) {
-                            //TODO time out kick
-                            // Action timer
                             long remaining = deadline - System.currentTimeMillis();
-                            if (remaining <= 0) break;               
+
+                            if (remaining <= 0) {
+                                turn.get(i).incrementTurnSkipped();
+
+                                if (turn.get(i).getTurnSkipped() >= roomData.getTimeoutKick()) {
+                                    playerToSpectator(client);
+                                }
+
+                                break;
+                            }
 
                             try {
                                 client.wait(remaining);
@@ -347,11 +336,14 @@ public class Room extends Thread {
                             }
                         }
 
-                        if (clientData != null)
+                        if (clientData != null) {
                             choice = (Boolean)clientData;
-                        else 
-                            choice = false; //default is staying
-                        
+                            turn.get(i).resetTurnSkipped();
+                        }
+                        else {
+                            choice = false;
+                        }
+
                         clientData = null;
 
                         p.setChoice(choice);
@@ -368,8 +360,8 @@ public class Room extends Thread {
                             int nextIndex = i + 1;
 
                             // Find the next player (up to the dealer, last in turn) without a jump card
-                            while (nextIndex < turnNicks.size()) {
-                                PlayerData candidate = gameData.getPlayerByName(turnNicks.get(nextIndex));
+                            while (nextIndex < turn.size()) {
+                                PlayerData candidate = gameData.getPlayerByName(turn.get(nextIndex).getNickname());
 
                                 if (candidate.getCardValue() != JUMP_VALUE) {
                                     next = candidate;
@@ -400,7 +392,6 @@ public class Room extends Thread {
 
                     p.setMyTurn(false);
                 }
-
                 // Calculate the leasts card values
                 ArrayList<String> leasts = new ArrayList<>();
                 ArrayList<String> highests = new ArrayList<>();
@@ -453,7 +444,7 @@ public class Room extends Thread {
                 else if (leasts.size() == 1) {
                     // The player with the worst card
                     PlayerData p = gameData.getPlayerByName(leasts.getLast());
-                    
+
                     // Special immunity
                     if (! (p.getCard().equals(SPECIAL_LOSE_CODE) || p.getCard().equals(SPECIAL_SAVE_CODE) )) {
                         p.setLives(p.getLives()-1);
@@ -471,7 +462,7 @@ public class Room extends Thread {
                 }
                 else if (leasts.size() == 3) {
                     // Only the dealer (which is always the last in turn)
-                    PlayerData p = gameData.getPlayerByName(turnNicks.getLast());
+                    PlayerData p = gameData.getPlayerByName(turn.getLast().getNickname());
                     // Special immunity
                     if (! (p.getCard().equals(SPECIAL_LOSE_CODE) || p.getCard().equals(SPECIAL_SAVE_CODE) )) {
                         p.setLives(p.getLives()-1);
@@ -479,13 +470,14 @@ public class Room extends Thread {
                 }
                 else if (leasts.size() == 4 && min != max) {
                     // Everybody but players with the worst card
-                    for (String nick :turnNicks) {
+                    for (Player p : turn) {
+                        String nick = p.getNickname();
                         if (leasts.contains(nick)) continue;
 
-                        PlayerData p = gameData.getPlayerByName(nick);
+                        PlayerData pd = gameData.getPlayerByName(nick);
                         // Special immunity
-                        if (! (p.getCard().equals(SPECIAL_LOSE_CODE) || p.getCard().equals(SPECIAL_SAVE_CODE) )) {
-                            p.setLives(p.getLives()-1);
+                        if (! (pd.getCard().equals(SPECIAL_LOSE_CODE) || pd.getCard().equals(SPECIAL_SAVE_CODE) )) {
+                            pd.setLives(pd.getLives()-1);
                         }
                     }
                 }
@@ -496,17 +488,16 @@ public class Room extends Thread {
                 // Find dead players
                 for (int i = 0; i < gameData.size(); i++) {
                     PlayerData p = gameData.getPlayer(i);
-                    int n = turnNicks.indexOf(p.getNick());
                     if (p.getLives() <= 0) {
-                        playerToSpectator(turn.get(n));
+                        playerToSpectator(turn.getByNickname(p.getNick()).getClient());
                     }
                 }
 
                 // Check if there is only one player playing
                 if (turn.size() <= 1) {
-                    String winner = turnNicks.get(0);
-                    for (ServerThread client : pool) {
-                        client.sendWinner(winner);
+                    String winner = turn.get(0).getNickname();
+                    for (Player p : pool) {
+                        p.getClient().sendWinner(winner);
                     }
 
                     gameStarted = false;

@@ -81,7 +81,7 @@ public class Client {
                                 roomData.setMaxPlayers(10);
                                 roomData.setnLives(3);
                                 roomData.setActionTimer(10);
-                                roomData.setTimeoutKick(60);
+                                roomData.setTimeoutKick(2);
                                 
                                 output.writeObject("R01");
                                 output.writeObject(roomData);

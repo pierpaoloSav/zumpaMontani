@@ -9,7 +9,7 @@ public class RoomData implements Serializable {
     private int maxPlayers;
     private int minPlayers;
     private int actionTimer;
-    private int timeoutKick;
+    private int timeoutKick; // number of turns afk to be kicked
 
     public RoomData() {}
 
