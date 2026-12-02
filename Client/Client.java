@@ -7,8 +7,6 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.Scanner;
 
-//TODO progetta un modo elegante per fare il protocollo
-
 public class Client {
     // Connection variables
     private final String name;
@@ -74,19 +72,17 @@ public class Client {
 
                         if (in.equals("0")) {
                             try {
-                                RoomData roomData = new RoomData();
-                                roomData.setRoomName("Saccu");
-                                roomData.setPin("12345");
-                                roomData.setMinPlayers(2);
-                                roomData.setMaxPlayers(10);
-                                roomData.setnLives(3);
-                                roomData.setActionTimer(10);
-                                roomData.setTimeoutKick(60);
+                                RoomData roomData = new RoomData("Room1", "12345", 3, 4, 2, 30, 3);
                                 
                                 output.writeObject("R01");
                                 output.writeObject(roomData);
+                                output.flush();
+                                output.writeObject("Saccu");
+                                output.flush();
                             } catch (IOException e) {
                                 System.err.println("Error in stream output: " + e.getMessage());
+                            } catch (IllegalArgumentException e) {
+                                System.err.println("Invalid values in room data: " + e.getMessage());
                             }
                         }
                         else if (in.equals("1")) {
@@ -121,40 +117,40 @@ public class Client {
                     Object message = input.readObject();
 
                     if (message instanceof String msg) {
-                        if (msg.equals("0")) {
+                        if (msg.equals(Protocol.EXIT)) {
                             System.out.println("Server closed the connection");
                             break;
                         }
 
-                        if (msg.equals("R011")) {
+                        if (msg.equals(Protocol.CREATE_ROOM_SUCCESS)) {
                             System.out.println("Joined the room you created with success");
                         }
-                        if (msg.equals("R010")) {
+                        if (msg.equals(Protocol.CREATE_ROOM_FAILED)) {
                             System.out.println("Error creating the room");
                         }
-                        if (msg.equals("R021")) {
+                        if (msg.equals(Protocol.JOIN_ROOM_SUCCESS)) {
                             System.out.println("Joined the room with success");
                         }
-                        if (msg.equals("R020")) {
+                        if (msg.equals(Protocol.JOIN_ROOM_FAILED)) {
                             System.out.println("Error joining the room");
                         }
 
-                        if (msg.equals("S1")) {
+                        if (msg.equals(Protocol.GAME_START_SUCCESS)) {
                             System.out.println("Game started");    
                         }
-                        if (msg.equals("S0")) {
+                        if (msg.equals(Protocol.GAME_START_FAILED)) {
                             System.out.println("Failed to start the game");    
                         }
 
-                        if (msg.equals("PD")) {
+                        if (msg.equals(Protocol.GAME_DATA_FLAG)) {
                             data = (GameData)input.readObject();
                             System.out.println(data.toString());
                         }
-                        if (msg.equals("P")) {
+                        if (msg.equals(Protocol.CHOICE_GET)) {
                             System.out.println("INSERISCI SCELTA: ");
                         }
 
-                        if (msg.equals("V")) {
+                        if (msg.equals(Protocol.WINNER_FLAG)) {
                             Object data = (String)input.readObject();
                             System.out.println("VINCITORE: " + data);
                         }

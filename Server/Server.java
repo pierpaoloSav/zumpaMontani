@@ -77,11 +77,10 @@ public class Server {
         // Search for the client in the waiting pool and rooms and remove it
         boolean found = false;
         for (Room room : rooms) {
-            try {
-                room.removeClient(client);
+            if (room.removeClient(client)) {   
                 found = true;
                 break;
-            } catch (Exception e) {}
+            }
         }
 
         if (this.waitingPool.contains(client)) {
@@ -120,19 +119,16 @@ public class Server {
         // Find by name
         for (Room room : rooms) {
             if (room.getRoomName().equals(roomName)) {
-                try {
-                    room.joinRoom(client, roomPin, nickname);
+                if (room.joinRoom(client, roomPin, nickname)) {
                     this.waitingPool.remove(client);
                     client.setRoom(room);
-
-                    return true;
-                } catch (Exception e) {
-                    System.err.println("Failed to join room: " + e.getMessage());
+                }
+                else {
                     return false;
-                } 
+                }
             }
         }
-        return false;
+        return true;
     }
 
     public static void main(String[] args) {

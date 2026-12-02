@@ -7,6 +7,11 @@ import java.io.ObjectOutputStream;
 import java.net.Socket;
 import java.util.ArrayList;
 
+/**
+ * ServerThread class handles the communication with a single client
+ * It manages the connection, input/output streams, and the game protocol
+ * Exceptions regard only the communication and are not destructive for the server
+ */
 public class ServerThread extends Thread {
     // Connection variables
     private final Server handler;
@@ -28,25 +33,21 @@ public class ServerThread extends Thread {
         this.input = new ObjectInputStream(client.getInputStream());
     }
     
+    // Getters/Setters
     public boolean isConnected() {
         return connected;
     }
 
-    public synchronized void sendObject(Object obj) {
-        try {
-            output.writeObject(obj);
-            output.reset();
-            output.flush();
-        } catch (IOException e) {
-            System.err.println("Error in the outout:"  + e.getMessage());
-        }
+    public void setRoom(Room room) {
+        this.room = room;
     }
-
+    
+    // Closing
     public void notifyClose() {
         // Notify the shutdown to the client (as protocol says)
-        this.sendObject("0");    
+        this.sendObject(Protocol.EXIT);    
     }
-
+    
     public void close() {
         // Close
         try {
@@ -56,96 +57,100 @@ public class ServerThread extends Thread {
             System.err.println("Error closing client comm:" + e.getMessage());
         }
     }
-
-    public void setRoom(Room room) {
-        this.room = room;
+    
+    
+    // Protocol 
+    private synchronized void sendObject(Object obj) {
+        try {
+            output.writeObject(obj);
+            output.reset();
+            output.flush();
+        } catch (IOException e) {
+            System.err.println("Error in the outout:"  + e.getMessage());
+        }
     }
 
-    // Game
     public void notifyGameStart() {
-        this.sendObject("S1");    
+        this.sendObject(Protocol.GAME_START_SUCCESS);    
     }
 
     public void askPlay() {
-        this.sendObject("P");
+        this.sendObject(Protocol.CHOICE_GET);
     }
 
     public void sendGameData(GameData data) {
-        this.sendObject("PD");
+        this.sendObject(Protocol.GAME_DATA_FLAG);
         this.sendObject(data);
     }
 
     public void sendWinner(String winner) {
-        this.sendObject("V");
+        this.sendObject(Protocol.WINNER_FLAG);
         this.sendObject(winner);
     }
 
     @Override 
     public void run() {
-        try {
-            while (true) {
+        while (true) {
+            try {
                 Object in = (Object)input.readObject();
 
                 if (in instanceof String s) {
-                    if (s.equals("R01")) {
+                    if (s.equals(Protocol.CREATE_ROOM_FLAG)) {
                         RoomData roomData = (RoomData) input.readObject();
+                        String nickname = (String) input.readObject();
 
                         // Create room
                         if (handler.createRoom(roomData)) { 
                             // Join it
-                            if (handler.joinRoom(this, roomData.getRoomName(), roomData.getPin(), "ADMIN")) { //?temp admin nickname
-                                this.sendObject("R011");
+                            if (handler.joinRoom(this, roomData.getRoomName(), roomData.getPin(), nickname)) { 
+                                this.sendObject(Protocol.CREATE_ROOM_SUCCESS);
                             }
                             else {
-                                this.sendObject("R010");
+                                this.sendObject(Protocol.CREATE_ROOM_FAILED);
                             }
                         }
                         else {
-                            this.sendObject("R010");
+                            this.sendObject(Protocol.CREATE_ROOM_FAILED);
                         }
                     }
-                    if (s.equals("R02")) {
+                    if (s.equals(Protocol.JOIN_ROOM_FLAG)) {
                         ArrayList<String> namePin = (ArrayList<String>) input.readObject();
                         
                         // Join room
                         if (handler.joinRoom(this, namePin.get(0), namePin.get(1), namePin.get(2))) {
-                            this.sendObject("R021");
+                            this.sendObject(Protocol.JOIN_ROOM_SUCCESS);
                         }
                         else {
-                            this.sendObject("R020");
+                            this.sendObject(Protocol.JOIN_ROOM_FAILED);
                         }
                     }
 
-                    if (s.equals("S")) {
+                    if (s.equals(Protocol.GAME_START_FLAG)) {
                         // Start game
                         if (this.room.startGame(this)) {
-                            this.sendObject("S1");
+                            this.sendObject(Protocol.GAME_START_SUCCESS);
                         }
                         else {
-                            this.sendObject("S0");
+                            this.sendObject(Protocol.GAME_START_FAILED);
                         }
                     }
 
-                    if (s.equals("P0")) {
+                    if (s.equals(Protocol.CHOICE_STAY)) {
                         this.room.setClientData(Boolean.FALSE);
                         synchronized (this) {
                             this.notifyAll();
                         }
                     }
-                    if (s.equals("P1")) {
+                    if (s.equals(Protocol.CHOICE_CHANGE)) {
                         this.room.setClientData(Boolean.TRUE);
                         synchronized (this) {
                             this.notifyAll();
                         }
                     }
                 }
+            } catch (IOException | ClassNotFoundException e) {
+                System.err.println("Error in stream with client " + client.getInetAddress().getHostAddress() + ": " + e.getMessage());
             }
-        } catch (Exception e) {
-            System.err.println("Client disconnected: " + client.getInetAddress().getHostAddress());
-        }
-        finally {
-            handler.removeClient(this);
-            this.close();
         }
     }
 }
