@@ -1,41 +1,45 @@
 package Client.Ui;
 
-import javax.swing.*;
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
+import javax.imageio.ImageIO;
+import javax.swing.*;
 
 public class CardTexture extends JPanel {
 
+    // Components
     private static BufferedImage spriteSheet;
-
-    private String cardCode = "000";
     private BufferedImage cardImage;
 
+    // cardsheet.png dimensions
     private static final double REFERENCE_WIDTH = 1024.0;
     private static final double REFERENCE_HEIGHT = 825.6;
 
+    // Value change coord
     private static final int[] X = {
         15, 107, 200, 293, 385,
         478, 571, 664, 756, 849
     };
 
+    // Seed change coord
     private static final int[] Y = {
         9, 173, 337, 500
     };
 
-    private static final int CARD_WIDTH = 72;
-    private static final int CARD_HEIGHT = 145;
-
+    // Back of the card coord
     private static final Rectangle BACK =
         new Rectangle(940, 664, 73, 143);
 
+    private String cardCode = "000";
+    private static final int CARD_WIDTH = 72;
+    private static final int CARD_HEIGHT = 145;
     private static final int CORNER_RADIUS = 9;
 
+    // Get the spritesheet (static)
     static {
         try {
             URL resource =
@@ -66,15 +70,12 @@ public class CardTexture extends JPanel {
         }
     }
 
-    public CardTexture() {
-        this("000");
-    }
-
     public CardTexture(String cardCode) {
         setOpaque(false);
         setCardCode(cardCode);
     }
 
+    // Scaling
     private int scaleX(int value) {
         return (int) Math.round(
             value * spriteSheet.getWidth() / REFERENCE_WIDTH
@@ -87,8 +88,9 @@ public class CardTexture extends JPanel {
         );
     }
 
+    // Find card in sheet from code
     private Rectangle getCardBounds(String code) {
-
+        // Back of the card
         if (code.equals("000")) {
             return new Rectangle(
                 scaleX(BACK.x),
@@ -98,14 +100,15 @@ public class CardTexture extends JPanel {
             );
         }
 
+        // Validate code with regex
         if (!code.matches("[BCDS](0[1-9]|10)")) {
             throw new IllegalArgumentException(
                 "Invalid card code: " + code
             );
         }
 
+        // Get seed (row)
         int row;
-
         switch (code.charAt(0)) {
             case 'B': row = 0; break;
             case 'C': row = 1; break;
@@ -115,9 +118,11 @@ public class CardTexture extends JPanel {
                 throw new IllegalArgumentException("Invalid suit");
         }
 
+        // Get value (column)
         int column =
             Integer.parseInt(code.substring(1)) - 1;
 
+        // Return coords
         return new Rectangle(
             scaleX(X[column]),
             scaleY(Y[row]),
@@ -126,18 +131,18 @@ public class CardTexture extends JPanel {
         );
     }
 
+    // Card code
     public void setCardCode(String cardCode) {
-
+        // Validate
         if (cardCode == null) {
             throw new IllegalArgumentException(
                 "Card code cannot be null"
             );
         }
-
         cardCode = cardCode.toUpperCase();
 
+        // Validate and get bounds
         Rectangle bounds = getCardBounds(cardCode);
-
         if (bounds.x < 0 || bounds.y < 0 ||
             bounds.width <= 0 || bounds.height <= 0 ||
             bounds.x + bounds.width > spriteSheet.getWidth() ||
@@ -149,7 +154,6 @@ public class CardTexture extends JPanel {
         }
 
         this.cardCode = cardCode;
-
         cardImage = spriteSheet.getSubimage(
             bounds.x,
             bounds.y,
@@ -207,7 +211,6 @@ public class CardTexture extends JPanel {
             CORNER_RADIUS - 2
         ));
 
-        // Mantiene le proporzioni originali
         double scale = Math.min(
             availableWidth / (double) cardImage.getWidth(),
             availableHeight / (double) cardImage.getHeight()

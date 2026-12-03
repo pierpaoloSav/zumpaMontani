@@ -7,6 +7,9 @@ import java.net.Socket;
 import java.util.ArrayList;
 import java.util.Scanner;
 
+/**
+ * Client class handles the communication with the server
+ */
 public class Client {
     // Connection variables
     private final String name;
@@ -27,6 +30,7 @@ public class Client {
         this.data = null;
     }
 
+    // Client handling
     public void connectClient() throws IOException {
         // TCP connection
         this.client = new Socket(name, port);
@@ -48,13 +52,14 @@ public class Client {
         return this.data;
     }
 
-    public void change() throws IOException {
-        output.writeObject("P1");
+    // To be called from an external input
+    public void changeChoiceSend() throws IOException {
+        output.writeObject(Protocol.CHOICE_CHANGE);
         output.flush();
     }
 
-    public void stay() throws IOException {
-        output.writeObject("P0");
+    public void stayChoiceSend() throws IOException {
+        output.writeObject(Protocol.CHOICE_STAY);
         output.flush();
     }
 
@@ -66,49 +71,51 @@ public class Client {
             Thread writing = new Thread() {
                 @Override 
                 public void run() {
-                    while (true) {
-                        // Protocol send
-                        String in = sc.nextLine();
 
-                        if (in.equals("0")) {
-                            try {
-                                RoomData roomData = new RoomData("Room1", "12345", 3, 10, 2, 30, 3);
-                                
-                                output.writeObject("R01");
-                                output.writeObject(roomData);
-                                output.flush();
-                                output.writeObject("Saccu");
-                                output.flush();
-                            } catch (IOException e) {
-                                System.err.println("Error in stream output: " + e.getMessage());
-                            } catch (IllegalArgumentException e) {
-                                System.err.println("Invalid values in room data: " + e.getMessage());
+                    //TODO room ui
+                        while (true) {
+                            // Protocol send
+                            String in = sc.nextLine();
+
+                            if (in.equals("0")) {
+                                try {
+                                    RoomData roomData = new RoomData("Room1", "12345", 3, 10, 2, 30, 3);
+                                    
+                                    output.writeObject("R01");
+                                    output.writeObject(roomData);
+                                    output.flush();
+                                    output.writeObject("Saccu");
+                                    output.flush();
+                                } catch (IOException e) {
+                                    System.err.println("Error in stream output: " + e.getMessage());
+                                } catch (IllegalArgumentException e) {
+                                    System.err.println("Invalid values in room data: " + e.getMessage());
+                                }
                             }
-                        }
-                        else if (in.equals("1")) {
-                            try {
-                                ArrayList<String> namePin = new ArrayList<>();
-                                namePin.add("Room1");
-                                namePin.add("12345");
-                                namePin.add("Pierpi133");
-                                
-                                output.writeObject("R02");
-                                output.writeObject(namePin);
-                            } catch (IOException e) {
-                                System.err.println("Error in stream output: " + e.getMessage());
+                            else if (in.equals("1")) {
+                                try {
+                                    ArrayList<String> namePin = new ArrayList<>();
+                                    namePin.add("Room1");
+                                    namePin.add("12345");
+                                    namePin.add("Pierpi133");
+                                    
+                                    output.writeObject("R02");
+                                    output.writeObject(namePin);
+                                } catch (IOException e) {
+                                    System.err.println("Error in stream output: " + e.getMessage());
+                                }
                             }
-                        }
-                        else {
-                            try {
-                                output.writeObject(in);
-                            } catch (IOException e) {
-                                System.err.println("Error in stream output: " + e.getMessage());
+                            else {
+                                try {
+                                    output.writeObject(in);
+                                } catch (IOException e) {
+                                    System.err.println("Error in stream output: " + e.getMessage());
+                                }
                             }
                         }
                     }
-                }
-            };
-            writing.start();
+                };
+                writing.start();
             
 
             while (true) {

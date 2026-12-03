@@ -1,11 +1,10 @@
 package Client.Ui;
 
+import java.awt.*;
 import javax.swing.*;
 import javax.swing.border.*;
-import java.awt.*;
 
 public class PlayerUi extends JPanel {
-
     public String nickname;
     public boolean isDealer;
     public int lives;
@@ -23,14 +22,7 @@ public class PlayerUi extends JPanel {
     private static final int WIDTH = 140;
     private static final int HEIGHT = 132;
 
-    public PlayerUi(
-        String nickname,
-        boolean isDealer,
-        int lives,
-        boolean myTurn
-    ) {
-        this(nickname, isDealer, lives, myTurn, "000");
-    }
+    private double uiScale = 1.0;
 
     public PlayerUi(
         String nickname,
@@ -47,12 +39,10 @@ public class PlayerUi extends JPanel {
         setLayout(null);
         setOpaque(false);
 
-        // Card
         cardTexture = new CardTexture(cardCode);
         cardTexture.setBounds(40, 0, 60, 86);
         add(cardTexture);
 
-        // Player tag
         tag = new JPanel(new BorderLayout(4, 3));
 
         tag.setBackground(new Color(35, 38, 48));
@@ -64,28 +54,24 @@ public class PlayerUi extends JPanel {
 
         tag.setBounds(0, 88, WIDTH, 42);
 
-        // Nickname
         nicknameLabel = new JLabel(nickname);
         nicknameLabel.setForeground(Color.WHITE);
         nicknameLabel.setFont(
             new Font("Arial", Font.BOLD, 13)
         );
 
-        // Dealer
         dealerLabel = new JLabel();
         dealerLabel.setForeground(new Color(255, 200, 70));
         dealerLabel.setFont(
             new Font("Arial", Font.BOLD, 11)
         );
 
-        // Lives
         livesLabel = new JLabel();
         livesLabel.setForeground(new Color(255, 75, 90));
         livesLabel.setFont(
             new Font("Arial", Font.BOLD, 12)
         );
 
-        // Turn
         turnLabel = new JLabel();
         turnLabel.setForeground(new Color(100, 230, 150));
         turnLabel.setFont(
@@ -113,18 +99,16 @@ public class PlayerUi extends JPanel {
     }
 
     public void updateDisplay() {
-
         nicknameLabel.setText(nickname);
-        dealerLabel.setText(isDealer ? "MAZZIERE" : "");
+        dealerLabel.setText(isDealer ? "M" : "");
 
-        StringBuilder hearts = new StringBuilder();
-
+        String hearts = "";
         for (int i = 0; i < lives; i++) {
-            hearts.append("♥ ");
+            hearts += "♥ ";
         }
 
-        livesLabel.setText(hearts.toString());
-        turnLabel.setText(myTurn ? "TUO TURNO" : "");
+        livesLabel.setText(hearts);
+        turnLabel.setText(myTurn ? "TURNO" : "");
 
         tag.setBorder(new CompoundBorder(
             new LineBorder(
@@ -137,6 +121,18 @@ public class PlayerUi extends JPanel {
             new EmptyBorder(4, 7, 4, 7)
         ));
 
+        repaint();
+    }
+
+    public void setUpScale(double value) {
+        if (value <= 0) {
+            throw new IllegalArgumentException(
+                "La scala deve essere maggiore di 0"
+            );
+        }
+
+        uiScale = value;
+        revalidate();
         repaint();
     }
 
@@ -170,6 +166,17 @@ public class PlayerUi extends JPanel {
 
     @Override
     public Dimension getPreferredSize() {
-        return new Dimension(WIDTH, HEIGHT);
+        return new Dimension(
+            (int) Math.ceil(WIDTH * uiScale),
+            (int) Math.ceil(HEIGHT * uiScale)
+        );
+    }
+
+    @Override
+    protected void paintChildren(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.scale(uiScale, uiScale);
+        super.paintChildren(g2);
+        g2.dispose();
     }
 }

@@ -9,6 +9,7 @@ public class GameController {
     private final Client model;
     private final GameUi view;
 
+    //? come funziona?
     private final ExecutorService sender = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "client-sender");
         t.setDaemon(true);
@@ -26,7 +27,7 @@ public class GameController {
     private void onStay() {
         sender.execute(() -> {
             try {
-                model.stay();
+                model.stayChoiceSend();
             } catch (IOException ex) {
                 System.err.println("Error sending stay: " + ex.getMessage());
             }
@@ -36,7 +37,7 @@ public class GameController {
     private void onChange() {
         sender.execute(() -> {
             try {
-                model.change();
+                model.changeChoiceSend();
             } catch (IOException ex) {
                 System.err.println("Error sending change: " + ex.getMessage());
             }

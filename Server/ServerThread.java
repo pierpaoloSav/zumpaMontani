@@ -9,7 +9,6 @@ import java.util.ArrayList;
 
 /**
  * ServerThread class handles the communication with a single client
- * It manages the connection, input/output streams, and the game protocol
  * Exceptions regard only the communication and are not destructive for the server
  */
 public class ServerThread extends Thread {
@@ -90,8 +89,8 @@ public class ServerThread extends Thread {
 
     @Override 
     public void run() {
-        while (true) {
-            try {
+        try {
+            while (connected) {
                 Object in = (Object)input.readObject();
 
                 if (in instanceof String s) {
@@ -148,9 +147,17 @@ public class ServerThread extends Thread {
                         }
                     }
                 }
-            } catch (IOException | ClassNotFoundException e) {
-                System.err.println("Error in stream with client " + client.getInetAddress().getHostAddress() + ": " + e.getMessage());
             }
-        }
+        } catch (IOException | ClassNotFoundException e) {
+            System.err.println("Client disconnected: " + client.getInetAddress().getHostAddress());
+        } catch (RuntimeException e) {
+            System.err.println("Error handling client " + client.getInetAddress().getHostAddress() + ":");
+        } finally {
+            try {
+                handler.removeClient(this);
+            } finally {
+                this.close();
+            }
+        }   
     }
 }

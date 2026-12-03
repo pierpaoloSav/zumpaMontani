@@ -1,7 +1,5 @@
 package Client.Ui;
 
-//TODO improve and add special cards
-
 import Model.*;
 import java.awt.*;
 import java.awt.geom.Ellipse2D;
@@ -11,42 +9,47 @@ import java.util.List;
 import javax.swing.*;
 
 public class GameUi extends JPanel {
-
+    // Constants
     private static final int MAX_PLAYERS = 30;
     private static final int MARGIN = 25;
-
     private static final int BUTTON_WIDTH = 110;
     private static final int BUTTON_HEIGHT = 40;
     private static final int BUTTON_GAP = 12;
     private static final int BUTTON_MARGIN = 20;
 
+    // Players
     private final List<PlayerUi> players = new ArrayList<>();
 
+    // Table
     private final Ellipse2D.Double tableEllipse =
         new Ellipse2D.Double();
-
     private final Color tableColor =
         new Color(35, 100, 75);
-
     private final Color borderColor =
         new Color(210, 180, 110);
+    private final CardTexture deckRappresentation = new CardTexture("000");
 
+    // Inputs
     private final JButton stayButton = new JButton("Stai");
     private final JButton changeButton = new JButton("Cambia");
 
     public GameUi() {
+        // Layout
         setLayout(null);
         setBackground(new Color(22, 24, 32));
         setOpaque(true);
 
+        // Inputs
         setupActionButton(stayButton, new Color(200, 40, 40));
         setupActionButton(changeButton, new Color(40, 90, 200));
 
         add(stayButton);
         add(changeButton);
+        add(deckRappresentation);
     }
 
     private void setupActionButton(JButton button, Color color) {
+        // Button layout
         button.setBackground(color);
         button.setForeground(Color.WHITE);
         button.setFont(button.getFont().deriveFont(Font.BOLD, 14f));
@@ -63,6 +66,7 @@ public class GameUi extends JPanel {
         return changeButton;
     }
 
+    // Only one data updates all the table
     public void setGameData(GameData gameData) {
         if (gameData == null) {
             throw new IllegalArgumentException(
@@ -89,8 +93,6 @@ public class GameUi extends JPanel {
                 data.getCard()
             );
 
-            //player.setChoice(data.isChoice());
-
             addPlayer(player);
         }
 
@@ -98,6 +100,7 @@ public class GameUi extends JPanel {
         repaint();
     }
 
+    // Handle players
     public void addPlayer(PlayerUi player) {
 
         if (player == null) {
@@ -118,6 +121,22 @@ public class GameUi extends JPanel {
 
         players.add(player);
         add(player);
+
+        // Upscale players based on the number of players 
+        //TODO verificare e aggiustare condizioni
+        if (players.size() < 4) {
+            for (PlayerUi p : players) {
+                p.setUpScale(2);
+            }
+        } else if (players.size() < 10) {
+            for (PlayerUi p : players) {
+                p.setUpScale(1.5);
+            }
+        } else if (players.size() < 20) {
+            for (PlayerUi p : players) {
+                p.setUpScale(1.2);
+            }
+        }
 
         revalidate();
         repaint();
@@ -184,6 +203,16 @@ public class GameUi extends JPanel {
         double centerX = width / 2.0;
         double centerY = height / 2.0;
 
+        // Deck
+        int cardWidth = 60;
+        int cardHeight = 86;
+        deckRappresentation.setBounds(
+            (int) Math.round(centerX - cardWidth / 2.0),
+            (int) Math.round(centerY - cardHeight / 2.0),
+            cardWidth,
+            cardHeight
+        );
+
         // Find the largest PlayerUi dimensions
         int maxWidth = 0;
         int maxHeight = 0;
@@ -195,7 +224,7 @@ public class GameUi extends JPanel {
             maxHeight = Math.max(maxHeight, size.height);
         }
 
-        // Calculate safe ellipse radii
+        // Calculate safe ellipse radius //TODO rifare da capo a mano o capire cosa fa
         double radiusX = Math.max(
             0,
             width / 2.0 - maxWidth / 2.0 - MARGIN
