@@ -122,13 +122,14 @@ public class Server {
                 if (room.joinRoom(client, roomPin, nickname)) {
                     this.waitingPool.remove(client);
                     client.setRoom(room);
+                    return true;
                 }
                 else {
                     return false;
                 }
             }
         }
-        return true;
+        return false;
     }
 
     public static void main(String[] args) {

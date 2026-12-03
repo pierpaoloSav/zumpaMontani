@@ -221,7 +221,6 @@ public class Room extends Thread {
         }
     }
 
-    //? se un 9 o un 10 fanno eseguire il salto o il blocco non ha senso che poi scelgano se scambiare, parlarne con gli altri e risolvere
     public void gameLoop() {
         // Prepare class variables
         shuffleDeck();

@@ -72,7 +72,7 @@ public class Client {
 
                         if (in.equals("0")) {
                             try {
-                                RoomData roomData = new RoomData("Room1", "12345", 3, 4, 2, 30, 3);
+                                RoomData roomData = new RoomData("Room1", "12345", 3, 10, 2, 30, 3);
                                 
                                 output.writeObject("R01");
                                 output.writeObject(roomData);
@@ -88,7 +88,7 @@ public class Client {
                         else if (in.equals("1")) {
                             try {
                                 ArrayList<String> namePin = new ArrayList<>();
-                                namePin.add("Saccu");
+                                namePin.add("Room1");
                                 namePin.add("12345");
                                 namePin.add("Pierpi133");
                                 
