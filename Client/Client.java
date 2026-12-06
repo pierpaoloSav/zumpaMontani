@@ -4,7 +4,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
-import java.util.ArrayList;
 import java.util.Scanner;
 
 /**
@@ -20,7 +19,9 @@ public class Client {
     private ObjectInputStream input;
     private ObjectOutputStream output;
 
+    // The data received from the server and the listener to notify when data is received
     private GameData data;
+    private volatile ClientListener listener;
 
     public Client(String name, int port) {
         this.name = name;
@@ -52,71 +53,47 @@ public class Client {
         return this.data;
     }
 
-    // To be called from an external input
-    public void changeChoiceSend() throws IOException {
-        output.writeObject(Protocol.CHOICE_CHANGE);
-        output.flush();
+    public void setListener(ClientListener listener) {
+        this.listener = listener;
     }
 
-    public void stayChoiceSend() throws IOException {
-        output.writeObject(Protocol.CHOICE_STAY);
-        output.flush();
+    // To be called from an external input
+    private synchronized void sendObject(Object obj) {
+        try {
+            output.writeObject(obj);
+            output.reset();
+            output.flush();
+        } catch (IOException e) {
+            System.err.println("Error in the outout:"  + e.getMessage());
+        }
+    }
+
+    public void sendCreateRoom(RoomData roomData) {
+        sendObject(Protocol.CREATE_ROOM_FLAG);
+        sendObject(roomData);
+    }
+
+    public void sendStartGame() {
+        sendObject(Protocol.GAME_START_FLAG);
+    }
+
+    public void sendJoinRoom(JoinRoomData joinRoomData) {
+        sendObject(Protocol.JOIN_ROOM_FLAG);
+        sendObject(joinRoomData);
+    }
+
+    public void stayChoiceSend() {
+        sendObject(Protocol.CHOICE_STAY);
+    }
+
+    public void changeChoiceSend() {
+        sendObject(Protocol.CHOICE_CHANGE);
     }
 
     public void run() {
         Scanner sc = new Scanner(System.in);
         try {
             connectClient();
-
-            Thread writing = new Thread() {
-                @Override 
-                public void run() {
-
-                    //TODO room ui
-                        while (true) {
-                            // Protocol send
-                            String in = sc.nextLine();
-
-                            if (in.equals("0")) {
-                                try {
-                                    RoomData roomData = new RoomData("Room1", "12345", 3, 10, 2, 30, 3);
-                                    
-                                    output.writeObject("R01");
-                                    output.writeObject(roomData);
-                                    output.flush();
-                                    output.writeObject("Saccu");
-                                    output.flush();
-                                } catch (IOException e) {
-                                    System.err.println("Error in stream output: " + e.getMessage());
-                                } catch (IllegalArgumentException e) {
-                                    System.err.println("Invalid values in room data: " + e.getMessage());
-                                }
-                            }
-                            else if (in.equals("1")) {
-                                try {
-                                    ArrayList<String> namePin = new ArrayList<>();
-                                    namePin.add("Room1");
-                                    namePin.add("12345");
-                                    namePin.add("Pierpi133");
-                                    
-                                    output.writeObject("R02");
-                                    output.writeObject(namePin);
-                                } catch (IOException e) {
-                                    System.err.println("Error in stream output: " + e.getMessage());
-                                }
-                            }
-                            else {
-                                try {
-                                    output.writeObject(in);
-                                } catch (IOException e) {
-                                    System.err.println("Error in stream output: " + e.getMessage());
-                                }
-                            }
-                        }
-                    }
-                };
-                writing.start();
-            
 
             while (true) {
                 try {
@@ -131,15 +108,34 @@ public class Client {
 
                         if (msg.equals(Protocol.CREATE_ROOM_SUCCESS)) {
                             System.out.println("Joined the room you created with success");
+
+                            if (listener != null) {
+                                listener.onRoomJoined();
+                            }
                         }
                         if (msg.equals(Protocol.CREATE_ROOM_FAILED)) {
                             System.out.println("Error creating the room");
                         }
                         if (msg.equals(Protocol.JOIN_ROOM_SUCCESS)) {
                             System.out.println("Joined the room with success");
+
+                            if (listener != null) {
+                                listener.onRoomJoined();
+                            }
                         }
-                        if (msg.equals(Protocol.JOIN_ROOM_FAILED)) {
-                            System.out.println("Error joining the room");
+                        if (msg.equals(Protocol.JOIN_ROOM_FAILED_NAME)) {
+                            System.out.println("Error joining the room: room doesnt exist");
+
+                            if (listener != null) {
+                                listener.onFailedJoinName();
+                            }
+                        }
+                        if (msg.equals(Protocol.JOIN_ROOM_FAILED_PIN)) {
+                            System.out.println("Error joining the room: wrong pin");
+
+                            if (listener != null) {
+                                listener.onFailedJoinPin();
+                            }
                         }
 
                         if (msg.equals(Protocol.GAME_START_SUCCESS)) {
@@ -152,6 +148,10 @@ public class Client {
                         if (msg.equals(Protocol.GAME_DATA_FLAG)) {
                             data = (GameData)input.readObject();
                             System.out.println(data.toString());
+
+                            if (listener != null) {
+                                listener.onGameData(data);
+                            }
                         }
                         if (msg.equals(Protocol.CHOICE_GET)) {
                             System.out.println("INSERISCI SCELTA: ");
@@ -162,8 +162,11 @@ public class Client {
                             System.out.println("VINCITORE: " + data);
                         }
                     }
-                } catch (Exception e) {
-                    System.err.println("Error in stream input: " + e.getMessage());
+                } catch (IOException e) {
+                    System.err.println("Connection lost: " + e.getMessage());
+                    break;
+                } catch (ClassNotFoundException | ClassCastException e) {
+                    System.err.println("Invalid message from server: " + e);
                 }                
             }
         } catch (Exception e) {

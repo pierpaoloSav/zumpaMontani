@@ -8,6 +8,9 @@ import java.util.Collections;
 import java.util.List;
 import javax.swing.*;
 
+//TODO avvia partita lo vede solo l'admin
+//TODO tutte le aggiunte grafiche scritte su carta da fare
+
 public class GameUi extends JPanel {
     // Constants
     private static final int MAX_PLAYERS = 30;
@@ -16,6 +19,7 @@ public class GameUi extends JPanel {
     private static final int BUTTON_HEIGHT = 40;
     private static final int BUTTON_GAP = 12;
     private static final int BUTTON_MARGIN = 20;
+    private static final int START_BUTTON_WIDTH = 160;
 
     // Players
     private final List<PlayerUi> players = new ArrayList<>();
@@ -32,6 +36,7 @@ public class GameUi extends JPanel {
     // Inputs
     private final JButton stayButton = new JButton("Stai");
     private final JButton changeButton = new JButton("Cambia");
+    private final JButton startButton = new JButton("AVVIA PARTITA");
 
     public GameUi() {
         // Layout
@@ -42,9 +47,11 @@ public class GameUi extends JPanel {
         // Inputs
         setupActionButton(stayButton, new Color(200, 40, 40));
         setupActionButton(changeButton, new Color(40, 90, 200));
+        setupActionButton(startButton, new Color(35, 100, 75));
 
         add(stayButton);
         add(changeButton);
+        add(startButton);
         add(deckRappresentation);
     }
 
@@ -64,6 +71,21 @@ public class GameUi extends JPanel {
 
     public JButton getChangeButton() {
         return changeButton;
+    }
+
+    public JButton getStartButton() {
+        return startButton;
+    }
+
+    private double scaleFor(int n) {
+        if (n <= 3)  return 1.8;
+        if (n <= 6)  return 1.6;
+        if (n <= 9)  return 1.4;
+        if (n <= 12) return 1.2;
+        if (n <= 15) return 1.0;
+        if (n <= 20) return 0.8;
+        if (n <= 25) return 0.65;
+        return 0.55;
     }
 
     // Only one data updates all the table
@@ -96,6 +118,12 @@ public class GameUi extends JPanel {
             addPlayer(player);
         }
 
+        //scaling
+        double scale = scaleFor(players.size());
+        for (PlayerUi p : players) {
+            p.setUpScale(scale);
+        }
+
         revalidate();
         repaint();
     }
@@ -122,22 +150,6 @@ public class GameUi extends JPanel {
         players.add(player);
         add(player);
 
-        // Upscale players based on the number of players 
-        //TODO verificare e aggiustare condizioni
-        if (players.size() < 4) {
-            for (PlayerUi p : players) {
-                p.setUpScale(2);
-            }
-        } else if (players.size() < 10) {
-            for (PlayerUi p : players) {
-                p.setUpScale(1.5);
-            }
-        } else if (players.size() < 20) {
-            for (PlayerUi p : players) {
-                p.setUpScale(1.2);
-            }
-        }
-
         revalidate();
         repaint();
     }
@@ -152,12 +164,10 @@ public class GameUi extends JPanel {
     }
 
     public void clearPlayers() {
+        for (PlayerUi player : players) {
+            remove(player);
+        }
         players.clear();
-        removeAll();
-
-        // removeAll() also removes the action buttons: put them back
-        add(stayButton);
-        add(changeButton);
 
         revalidate();
         repaint();
@@ -184,13 +194,16 @@ public class GameUi extends JPanel {
 
     @Override
     public void doLayout() {
-
+        // General dimensions
         int width = getWidth();
         int height = getHeight();
 
         if (width <= 0 || height <= 0) {
             return;
         }
+
+        double centerX = width / 2.0;
+        double centerY = height / 2.0;
 
         // Action buttons, bottom right
         int buttonY = height - BUTTON_MARGIN - BUTTON_HEIGHT;
@@ -200,8 +213,8 @@ public class GameUi extends JPanel {
         stayButton.setBounds(stayX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
         changeButton.setBounds(changeX, buttonY, BUTTON_WIDTH, BUTTON_HEIGHT);
 
-        double centerX = width / 2.0;
-        double centerY = height / 2.0;
+        // Start button, bottom left
+        startButton.setBounds(BUTTON_MARGIN, buttonY, START_BUTTON_WIDTH, BUTTON_HEIGHT);
 
         // Deck
         int cardWidth = 60;
@@ -224,58 +237,78 @@ public class GameUi extends JPanel {
             maxHeight = Math.max(maxHeight, size.height);
         }
 
-        // Calculate safe ellipse radius //TODO rifare da capo a mano o capire cosa fa
-        double radiusX = Math.max(
+        // Position the table
+        double axisX = Math.max(
             0,
             width / 2.0 - maxWidth / 2.0 - MARGIN
         );
-
-        double radiusY = Math.max(
+        double axisY = Math.max(
             0,
             height / 2.0 - maxHeight / 2.0 - MARGIN
         );
-
         tableEllipse.setFrame(
-            centerX - radiusX,
-            centerY - radiusY,
-            radiusX * 2,
-            radiusY * 2
+            centerX - axisX,
+            centerY - axisY,
+            axisX * 2,
+            axisY * 2
         );
 
-        int count = players.size();
-
-        if (count == 0) {
+        // Position players on table 
+        if (players.size() == 0) {
             return;
         }
 
-        double startAngle = -Math.PI / 2.0;
-        double angleStep = 2.0 * Math.PI / count;
+        //calc aproximation of perimeter
+        double p = Math.PI * (3 * (axisX + axisY) - Math.sqrt((3 * axisX + axisY) * (axisX + 3 * axisY)));
+        //get distance between players
+        double distance = p / players.size();
 
-        for (int i = 0; i < count; i++) {
+        //first point
+        double aX = centerX + axisX;
+        double aY = centerY;
+        Dimension size0 = players.get(0).getPreferredSize();
+        players.get(0).setBounds(
+            (int) Math.round(aX - size0.width / 2.0),
+            (int) Math.round(aY - size0.height / 2.0),
+            size0.width,
+            size0.height
+        );
 
-            double angle = startAngle + i * angleStep;
+        //calculate the rest of the points
+        double t = 0.001; 
+        for (int i = 1; i < players.size(); i++) {
+            double newX = aX;
+            double newY = aY;
+            double arc = 0;
 
-            // Position on the ellipse
-            double pointX =
-                centerX + radiusX * Math.cos(angle);
+            //find the point
+            while (arc < distance) {
+                double oldX = newX;
+                double oldY = newY;
 
-            double pointY =
-                centerY + radiusY * Math.sin(angle);
+                //calc new point in function of t: newX(t), newY(t)
+                newX = centerX + axisX * Math.cos(t);
+                newY = centerY + axisY * Math.sin(t);
 
-            PlayerUi player = players.get(i);
+                //add infinitesimal lenght to arc
+                arc += Math.hypot(newX - oldX, newY - oldY);
 
-            Dimension size = player.getPreferredSize();
+                //infinitesimal increment 
+                t += 0.001; 
+            }
 
-            // Center the complete PlayerUi on the ellipse
-            int x = (int) Math.round(pointX - size.width / 2.0);
-            int y = (int) Math.round(pointY - size.height / 2.0);
-
-            player.setBounds(
-                x,
-                y,
+            //position player based on the center of the PlayerUi
+            Dimension size = players.get(i).getPreferredSize();
+            players.get(i).setBounds(
+                (int) Math.round(newX - size.width / 2.0),
+                (int) Math.round(newY - size.height / 2.0),
                 size.width,
                 size.height
             );
+
+            //update aX and aY
+            aX = newX;
+            aY = newY;
         }
     }
 

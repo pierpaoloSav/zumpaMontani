@@ -34,6 +34,12 @@ public class CardTexture extends JPanel {
     private static final Rectangle BACK =
         new Rectangle(940, 664, 73, 143);
 
+    // Special cards
+    private static final String SPECIAL_LOSE_CODE = "PRE";
+    private static final String SPECIAL_SAVE_CODE = "SCA";
+    private static BufferedImage loseImage;
+    private static BufferedImage saveImage;
+
     private String cardCode = "000";
     private static final int CARD_WIDTH = 72;
     private static final int CARD_HEIGHT = 145;
@@ -66,6 +72,39 @@ public class CardTexture extends JPanel {
         } catch (IOException e) {
             throw new RuntimeException(
                 "Unable to load cardsheet.png", e
+            );
+        }
+    }
+
+    // Get the special cards textures (static)
+    static {
+        loseImage = loadTexture(SPECIAL_LOSE_CODE + ".png");
+        saveImage = loadTexture(SPECIAL_SAVE_CODE + ".png");
+    }
+
+    private static BufferedImage loadTexture(String fileName) {
+        try {
+            URL resource =
+                CardTexture.class.getResource("resources/" + fileName);
+
+            BufferedImage image;
+            if (resource != null) {
+                image = ImageIO.read(resource);
+            } else {
+                image = ImageIO.read(
+                    new File("resources/" + fileName)
+                );
+            }
+
+            if (image == null) {
+                throw new IOException("Invalid image format");
+            }
+
+            return image;
+
+        } catch (IOException e) {
+            throw new RuntimeException(
+                "Unable to load " + fileName, e
             );
         }
     }
@@ -140,6 +179,15 @@ public class CardTexture extends JPanel {
             );
         }
         cardCode = cardCode.toUpperCase();
+
+        // Special cards have their own texture
+        if (cardCode.equals(SPECIAL_LOSE_CODE) || cardCode.equals(SPECIAL_SAVE_CODE)) {
+            this.cardCode = cardCode;
+            cardImage = cardCode.equals(SPECIAL_LOSE_CODE) ? loseImage : saveImage;
+
+            repaint();
+            return;
+        }
 
         // Validate and get bounds
         Rectangle bounds = getCardBounds(cardCode);

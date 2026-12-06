@@ -115,21 +115,21 @@ public class Server {
         return true;
     }
 
-    public synchronized boolean joinRoom(ServerThread client, String roomName, String roomPin, String nickname) {
+    public synchronized int joinRoom(ServerThread client, String roomName, String roomPin, String nickname) {
         // Find by name
         for (Room room : rooms) {
             if (room.getRoomName().equals(roomName)) {
                 if (room.joinRoom(client, roomPin, nickname)) {
                     this.waitingPool.remove(client);
                     client.setRoom(room);
-                    return true;
+                    return 0;
                 }
                 else {
-                    return false;
+                    return 2;
                 }
             }
         }
-        return false;
+        return 1;
     }
 
     public static void main(String[] args) {

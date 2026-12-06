@@ -7,7 +7,8 @@ public class Protocol {
     public static final String CREATE_ROOM_FLAG = "R01";
     public static final String JOIN_ROOM_FLAG = "R02";
     public static final String JOIN_ROOM_SUCCESS = "R021";
-    public static final String JOIN_ROOM_FAILED = "R020";
+    public static final String JOIN_ROOM_FAILED_NAME = "R0201";
+    public static final String JOIN_ROOM_FAILED_PIN = "R0202";
     public static final String CREATE_ROOM_SUCCESS = "R011";
     public static final String CREATE_ROOM_FAILED = "R010";
 

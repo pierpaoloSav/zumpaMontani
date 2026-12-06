@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.net.Socket;
-import java.util.ArrayList;
 
 /**
  * ServerThread class handles the communication with a single client
@@ -96,12 +95,11 @@ public class ServerThread extends Thread {
                 if (in instanceof String s) {
                     if (s.equals(Protocol.CREATE_ROOM_FLAG)) {
                         RoomData roomData = (RoomData) input.readObject();
-                        String nickname = (String) input.readObject();
 
                         // Create room
                         if (handler.createRoom(roomData)) { 
                             // Join it
-                            if (handler.joinRoom(this, roomData.getRoomName(), roomData.getPin(), nickname)) { 
+                            if (handler.joinRoom(this, roomData.getRoomName(), roomData.getPin(), roomData.getFirstAdminNickname()) == 0) { 
                                 this.sendObject(Protocol.CREATE_ROOM_SUCCESS);
                             }
                             else {
@@ -113,14 +111,18 @@ public class ServerThread extends Thread {
                         }
                     }
                     if (s.equals(Protocol.JOIN_ROOM_FLAG)) {
-                        ArrayList<String> namePin = (ArrayList<String>) input.readObject();
+                        JoinRoomData joinData = (JoinRoomData) input.readObject();
                         
                         // Join room
-                        if (handler.joinRoom(this, namePin.get(0), namePin.get(1), namePin.get(2))) {
+                        int result = handler.joinRoom(this, joinData.getRoomName(), joinData.getRoomPin(), joinData.getPlayerName());
+                        if (result == 0) {
                             this.sendObject(Protocol.JOIN_ROOM_SUCCESS);
                         }
-                        else {
-                            this.sendObject(Protocol.JOIN_ROOM_FAILED);
+                        else if (result == 1) {
+                            this.sendObject(Protocol.JOIN_ROOM_FAILED_NAME);
+                        }
+                        else if (result == 2) {
+                            this.sendObject(Protocol.JOIN_ROOM_FAILED_PIN);
                         }
                     }
 
@@ -149,9 +151,10 @@ public class ServerThread extends Thread {
                 }
             }
         } catch (IOException | ClassNotFoundException e) {
-            System.err.println("Client disconnected: " + client.getInetAddress().getHostAddress());
+            System.err.println("Client disconnected: " + client.getInetAddress().getHostAddress() + " (" + e + ")");
         } catch (RuntimeException e) {
             System.err.println("Error handling client " + client.getInetAddress().getHostAddress() + ":");
+            e.printStackTrace();
         } finally {
             try {
                 handler.removeClient(this);

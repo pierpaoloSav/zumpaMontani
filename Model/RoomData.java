@@ -14,6 +14,7 @@ public class RoomData implements Serializable {
     private static final int PIN_LENGTH = 5;
     private static final int MAX_NAME_LENGTH = 20;
 
+    private final String firstAdminNickname;
     private final String roomName;
     private final String pin;
     private final int nLives;
@@ -22,36 +23,40 @@ public class RoomData implements Serializable {
     private final int actionTimer; //time in seconds for each player's turn
     private final int timeoutKick; //number of turns a player can be inactive before being kicked
 
-    public RoomData(String roomName, String pin, int nLives, int maxPlayers,
+    public RoomData(String firstAdminNickname, String roomName, String pin, int nLives, int maxPlayers,
                     int minPlayers, int actionTimer, int timeoutKick) {
+        if (firstAdminNickname == null || firstAdminNickname.isBlank()) {
+            throw new IllegalArgumentException("Il nickname non può essere vuoto");
+        }
         if (roomName == null || roomName.isBlank()) {
-            throw new IllegalArgumentException("Room name cannot be empty.");
+            throw new IllegalArgumentException("Nome della stanza mancante");
+        }
+        if (roomName.length() > MAX_NAME_LENGTH) {
+            throw new IllegalArgumentException("Nome della stanza non valido (massimo " + MAX_NAME_LENGTH + " caratteri)");
         }
         if (pin == null || pin.isBlank()) {
-            throw new IllegalArgumentException("PIN cannot be empty.");
-        }
-        if (nLives < MIN_LIVES || nLives > MAX_LIVES) {
-            throw new IllegalArgumentException("Number of lives is invalid.");
-        }
-        if (maxPlayers < MIN_PLAYERS || maxPlayers > MAX_PLAYERS) {
-            throw new IllegalArgumentException("Maximum number of players is invalid.");
-        }
-        if (minPlayers < MIN_PLAYERS || minPlayers > maxPlayers) {
-            throw new IllegalArgumentException("Minimum players must be at least 2 and cannot exceed the maximum.");
-        }
-        if (actionTimer < MIN_ACTION_TIMER || actionTimer > MAX_ACTION_TIMER) {
-            throw new IllegalArgumentException("Action timer must be between 5 and 300 seconds.");
-        }
-        if (timeoutKick < MIN_TIMEOUT_KICK || timeoutKick > MAX_TIMEOUT_KICK) {
-            throw new IllegalArgumentException("Kick timeout is invalid.");
-        }
-        if (roomName.isBlank() || roomName.length() > MAX_NAME_LENGTH) {
-            throw new IllegalArgumentException("Room name must contain between 1 and 20 characters.");
+            throw new IllegalArgumentException("PIN mancante");
         }
         if (pin.length() != PIN_LENGTH) {
-            throw new IllegalArgumentException("PIN must contain exactly 5 characters.");
+            throw new IllegalArgumentException("PIN non valido (deve contenere esattamente " + PIN_LENGTH + " caratteri)");
+        }
+        if (nLives < MIN_LIVES || nLives > MAX_LIVES) {
+            throw new IllegalArgumentException("Numero di vite non valido (minimo " + MIN_LIVES + " e massimo " + MAX_LIVES + ")");
+        }
+        if (maxPlayers < MIN_PLAYERS || maxPlayers > MAX_PLAYERS) {
+            throw new IllegalArgumentException("Numero massimo di giocatori non valido (minimo " + MIN_PLAYERS + " e massimo " + MAX_PLAYERS + ")");
+        }
+        if (minPlayers < MIN_PLAYERS || minPlayers > maxPlayers) {
+            throw new IllegalArgumentException("Numero minimo di giocatori non valido (minimo " + MIN_PLAYERS + " e massimo " + maxPlayers + ")");
+        }
+        if (actionTimer < MIN_ACTION_TIMER || actionTimer > MAX_ACTION_TIMER) {
+            throw new IllegalArgumentException("Timer azione non valido (minimo " + MIN_ACTION_TIMER + " e massimo " + MAX_ACTION_TIMER + ")");
+        }
+        if (timeoutKick < MIN_TIMEOUT_KICK || timeoutKick > MAX_TIMEOUT_KICK) {
+            throw new IllegalArgumentException("Numero di turni prima del kick non valido (minimo " + MIN_TIMEOUT_KICK + " e massimo " + MAX_TIMEOUT_KICK + ")");
         }
 
+        this.firstAdminNickname = firstAdminNickname;
         this.roomName = roomName;
         this.pin = pin;
         this.nLives = nLives;
@@ -59,6 +64,10 @@ public class RoomData implements Serializable {
         this.minPlayers = minPlayers;
         this.actionTimer = actionTimer;
         this.timeoutKick = timeoutKick;
+    }
+
+    public String getFirstAdminNickname() {
+        return firstAdminNickname;
     }
 
     public String getRoomName() {
