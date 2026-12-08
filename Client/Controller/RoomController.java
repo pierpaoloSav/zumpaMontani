@@ -1,7 +1,8 @@
-package Client;
+package Client.Controller;
 
+import Client.Core.Client;
 import Client.Ui.RoomUi;
-import Model.*;
+import Shared.*;
 import javax.swing.JOptionPane;
 
 public class RoomController {
@@ -15,7 +16,7 @@ public class RoomController {
         this.view.getCreateButton().addActionListener(e -> onCreate());
         this.view.getJoinButton().addActionListener(e -> onJoin());
     }
-
+ 
     private void onCreate() {
         try {
             RoomData roomData = new RoomData(

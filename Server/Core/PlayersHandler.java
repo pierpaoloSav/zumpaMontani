@@ -1,7 +1,7 @@
 
-package Server.Model;
+package Server.Core;
 
-import Server.ServerThread;
+import Server.App.ServerThread;
 import java.util.ArrayList;
 import java.util.Iterator;
 

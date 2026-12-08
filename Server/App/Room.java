@@ -1,8 +1,8 @@
-package Server;
+package Server.App;
 
-import Model.*;
-import Server.Model.Player;
-import Server.Model.PlayersHandler;
+import Server.Core.Player;
+import Server.Core.PlayersHandler;
+import Shared.*;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,24 +64,39 @@ public class Room extends Thread {
     }
 
     // Clients
-    public synchronized boolean joinRoom(ServerThread client, String pin, String nickname) {
+    public synchronized boolean joinRoom(ServerThread client, String pin, String[] nickname) {
         if (this.roomData.getPin().equals(pin) && 
             this.roomData.getMaxPlayers() > this.pool.size()
         ) {
             // Unique nickname 
-            if (this.pool.containsByNickname(nickname)) {
+            if (this.pool.containsByNickname(nickname[0])) {
                 int i = 1;
-                while (this.pool.containsByNickname(nickname+String.valueOf(i))) {
+                while (this.pool.containsByNickname(nickname[0]+String.valueOf(i))) {
                     i++;
                 }
-                nickname += String.valueOf(i);
+                nickname[0] += String.valueOf(i);
             }
-            this.pool.add(new Player(nickname, client)); 
+            this.pool.add(new Player(nickname[0], client)); 
 
             System.out.println("N client: " + this.pool.size());
 
             // Set admin 
-            if (this.pool.size() == 1) admin = client;
+            if (this.pool.size() == 1) {
+                admin = client;
+                admin.notifyAdmin();
+            }
+
+            // Spectate
+            if (gameStarted) {
+                GameData base = new GameData(this.gameData);
+                for (int i = 0; i < base.size(); i++) {
+                    PlayerData p = base.getPlayer(i);
+                    if (uncoveredCards.contains(p.getCard())) continue;
+                    p.setCard(COVERED_CODE);
+                }
+
+                client.sendGameData(base);
+            }
         }
         else {
             return false;
@@ -120,6 +135,7 @@ public class Room extends Thread {
             // Find new admin (take the first)
             if (client == this.admin) {
                 this.admin = this.pool.get(0).getClient();
+                admin.notifyAdmin();
             }
         }
         else {
@@ -293,7 +309,6 @@ public class Room extends Thread {
             broadcastGameData();
 
             // Wait the choice
-            client.askPlay();
             boolean choice;
             synchronized (client) {
                 long deadline = System.currentTimeMillis() + (roomData.getActionTimer()*1000);
@@ -490,10 +505,12 @@ public class Room extends Thread {
         }
 
         // Wait for new round
-        try {
-            Thread.sleep(5000);
-        } catch (InterruptedException e) {
-            System.err.println("Error sleeping: " + e.getMessage());
+        if (gameStarted) {
+            try {
+                Thread.sleep(5000);
+            } catch (InterruptedException e) {
+                System.err.println("Error sleeping: " + e.getMessage());
+            }
         }
     }
 

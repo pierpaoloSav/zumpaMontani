@@ -1,6 +1,6 @@
-package Server;
+package Server.App;
 
-import Model.*;
+import Shared.*;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
@@ -68,12 +68,12 @@ public class ServerThread extends Thread {
         }
     }
 
-    public void notifyGameStart() {
-        this.sendObject(Protocol.GAME_START_SUCCESS);    
+    public void notifyAdmin() {
+        this.sendObject(Protocol.ADMIN);    
     }
 
-    public void askPlay() {
-        this.sendObject(Protocol.CHOICE_GET);
+    public void notifyGameStart() {
+        this.sendObject(Protocol.GAME_START_SUCCESS);    
     }
 
     public void sendGameData(GameData data) {
@@ -99,8 +99,10 @@ public class ServerThread extends Thread {
                         // Create room
                         if (handler.createRoom(roomData)) { 
                             // Join it
-                            if (handler.joinRoom(this, roomData.getRoomName(), roomData.getPin(), roomData.getFirstAdminNickname()) == 0) { 
+                            String[] nickname = { roomData.getFirstAdminNickname() };
+                            if (handler.joinRoom(this, roomData.getRoomName(), roomData.getPin(), nickname) == 0) { 
                                 this.sendObject(Protocol.CREATE_ROOM_SUCCESS);
+                                this.sendObject(nickname[0]);
                             }
                             else {
                                 this.sendObject(Protocol.CREATE_ROOM_FAILED);
@@ -114,9 +116,11 @@ public class ServerThread extends Thread {
                         JoinRoomData joinData = (JoinRoomData) input.readObject();
                         
                         // Join room
-                        int result = handler.joinRoom(this, joinData.getRoomName(), joinData.getRoomPin(), joinData.getPlayerName());
+                        String[] nickname = { joinData.getPlayerName() };
+                        int result = handler.joinRoom(this, joinData.getRoomName(), joinData.getRoomPin(), nickname);
                         if (result == 0) {
                             this.sendObject(Protocol.JOIN_ROOM_SUCCESS);
+                            this.sendObject(nickname[0]);
                         }
                         else if (result == 1) {
                             this.sendObject(Protocol.JOIN_ROOM_FAILED_NAME);

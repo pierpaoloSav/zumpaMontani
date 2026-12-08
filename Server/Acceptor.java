@@ -1,5 +1,7 @@
 package Server;
 
+import Server.App.Server;
+
 /**
  * Simple thread that handles the acception of new clients and passes them to the server
  */

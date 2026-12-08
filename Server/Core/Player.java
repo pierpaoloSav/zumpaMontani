@@ -1,6 +1,6 @@
-package Server.Model;
+package Server.Core;
 
-import Server.ServerThread;
+import Server.App.ServerThread;
 
 public class Player {
     private ServerThread client;

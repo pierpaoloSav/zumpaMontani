@@ -1,16 +1,26 @@
 package Client.Ui;
 
+import Client.App.LocalPlayerInfo;
 import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.net.URL;
+import javax.imageio.ImageIO;
 import javax.swing.*;
 import javax.swing.border.*;
 
 public class PlayerUi extends JPanel {
+    // Player variables
     public String nickname;
     public boolean isDealer;
     public int lives;
     public boolean myTurn;
+    public boolean change;
 
+    // Swing
     private CardTexture cardTexture;
+    private JComponent changeSymbol;
 
     private JLabel nicknameLabel;
     private JLabel dealerLabel;
@@ -19,29 +29,93 @@ public class PlayerUi extends JPanel {
 
     private JPanel tag;
 
-    private static final int WIDTH = 140;
-    private static final int HEIGHT = 132;
-
+    // Size and position variables
+    private static final int CONTENT_WIDTH = 140;
+    private static final int CONTENT_HEIGHT = 132;
+    private static final int OFFSET_X = 6;
+    private static final int OFFSET_Y = 18;
     private double uiScale = 1.0;
+    private static final int WIDTH = CONTENT_WIDTH + OFFSET_X * 2;
+    private static final int HEIGHT = CONTENT_HEIGHT + OFFSET_Y + OFFSET_X;
+
+    // Outline for personal card
+    private static final Color OWN_COLOR = new Color(40, 90, 200);
+    private static final String OWN_TEXT = "La tua carta";
+
+    // Change symbol
+    private static BufferedImage changeImage;
+
+    // Get the change symbol texture (static)
+    static {
+        try {
+            URL resource =
+                PlayerUi.class.getResource("resources/change_symbol.png");
+
+            if (resource != null) {
+                changeImage = ImageIO.read(resource);
+            } else {
+                changeImage = ImageIO.read(
+                    new File("resources/change_symbol.png")
+                );
+            }
+
+            if (changeImage == null) {
+                throw new IOException("Invalid image format");
+            }
+
+        } catch (IOException e) {
+            throw new RuntimeException(
+                "Unable to load change_symbol.png", e
+            );
+        }
+    }
 
     public PlayerUi(
         String nickname,
         boolean isDealer,
         int lives,
         boolean myTurn,
+        boolean choice,
         String cardCode
     ) {
+        // Player data
         this.nickname = nickname;
         this.isDealer = isDealer;
         this.lives = lives;
         this.myTurn = myTurn;
+        this.change = choice;
 
+        // JPanel methods
         setLayout(null);
         setOpaque(false);
 
+        // Define Swing components
         cardTexture = new CardTexture(cardCode);
-        cardTexture.setBounds(40, 0, 60, 86);
+        cardTexture.setBounds(40 + OFFSET_X, OFFSET_Y, 60, 86);
         add(cardTexture);
+
+        changeSymbol = new JComponent() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                if (!change) return;
+
+                Graphics2D g2 = (Graphics2D) g.create();
+
+                g2.setRenderingHint(
+                    RenderingHints.KEY_ANTIALIASING,
+                    RenderingHints.VALUE_ANTIALIAS_ON
+                );
+                g2.setRenderingHint(
+                    RenderingHints.KEY_INTERPOLATION,
+                    RenderingHints.VALUE_INTERPOLATION_BICUBIC
+                );
+
+                g2.drawImage(changeImage, 0, 0, getWidth(), getHeight(), null);
+                g2.dispose();
+            }
+        };
+        changeSymbol.setBounds(104 + OFFSET_X, 25 + OFFSET_Y, 36, 36);
+        add(changeSymbol);
 
         tag = new JPanel(new BorderLayout(4, 3));
 
@@ -52,7 +126,7 @@ public class PlayerUi extends JPanel {
             new EmptyBorder(4, 7, 4, 7)
         ));
 
-        tag.setBounds(0, 88, WIDTH, 42);
+        tag.setBounds(OFFSET_X, 88 + OFFSET_Y, CONTENT_WIDTH, 42);
 
         nicknameLabel = new JLabel(nickname);
         nicknameLabel.setForeground(Color.WHITE);
@@ -164,6 +238,45 @@ public class PlayerUi extends JPanel {
         updateDisplay();
     }
 
+    // True if this player is the one using this client
+    private boolean isOwn() {
+        return LocalPlayerInfo.nickname != null && LocalPlayerInfo.nickname.equals(nickname);
+    }
+
+    // Blue outline for personal player
+    private void paintOwnFrame(Graphics2D g2) {
+        g2.setRenderingHint(
+            RenderingHints.KEY_ANTIALIASING,
+            RenderingHints.VALUE_ANTIALIAS_ON
+        );
+        g2.setRenderingHint(
+            RenderingHints.KEY_TEXT_ANTIALIASING,
+            RenderingHints.VALUE_TEXT_ANTIALIAS_ON
+        );
+
+        // Frame
+        g2.setColor(OWN_COLOR);
+        g2.setStroke(new BasicStroke(3f));
+        g2.drawRoundRect(2, 9, WIDTH - 4, HEIGHT - 11, 14, 14);
+
+        // Tab with the text, on the frame line
+        Font font = new Font("Arial", Font.BOLD, 10);
+        FontMetrics fm = g2.getFontMetrics(font);
+        int tabWidth = fm.stringWidth(OWN_TEXT) + 12;
+        int tabHeight = 14;
+
+        g2.setColor(OWN_COLOR);
+        g2.fillRoundRect(10, 2, tabWidth, tabHeight, 8, 8);
+
+        g2.setColor(Color.WHITE);
+        g2.setFont(font);
+        g2.drawString(
+            OWN_TEXT,
+            16,
+            2 + fm.getAscent() + (tabHeight - fm.getHeight()) / 2
+        );
+    }
+
     @Override
     public Dimension getPreferredSize() {
         return new Dimension(
@@ -176,6 +289,12 @@ public class PlayerUi extends JPanel {
     protected void paintChildren(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.scale(uiScale, uiScale);
+
+        // Draw outline if the player is the one using the client
+        if (isOwn()) {
+            paintOwnFrame(g2);
+        }
+
         super.paintChildren(g2);
         g2.dispose();
     }

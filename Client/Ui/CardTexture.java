@@ -40,6 +40,7 @@ public class CardTexture extends JPanel {
     private static BufferedImage loseImage;
     private static BufferedImage saveImage;
 
+    // Constants
     private String cardCode = "000";
     private static final int CARD_WIDTH = 72;
     private static final int CARD_HEIGHT = 145;
@@ -76,7 +77,7 @@ public class CardTexture extends JPanel {
         }
     }
 
-    // Get the special cards textures (static)
+    // Get other textures (static)
     static {
         loseImage = loadTexture(SPECIAL_LOSE_CODE + ".png");
         saveImage = loadTexture(SPECIAL_SAVE_CODE + ".png");
@@ -224,17 +225,17 @@ public class CardTexture extends JPanel {
         if (cardImage == null) return;
 
         Graphics2D g2 = (Graphics2D) g.create();
-
+        // Hints for better drawing
         g2.setRenderingHint(
             RenderingHints.KEY_ANTIALIASING,
             RenderingHints.VALUE_ANTIALIAS_ON
         );
-
         g2.setRenderingHint(
             RenderingHints.KEY_INTERPOLATION,
             RenderingHints.VALUE_INTERPOLATION_BICUBIC
         );
 
+        // Size values
         int w = getWidth();
         int h = getHeight();
 

@@ -1,5 +1,6 @@
-package Client;
-import Model.*;
+package Client.Core;
+import Client.App.LocalPlayerInfo;
+import Shared.*;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
@@ -31,6 +32,14 @@ public class Client {
         this.data = null;
     }
 
+    public GameData getGameData() {
+        return this.data;
+    }
+
+    public void setListener(ClientListener listener) {
+        this.listener = listener;
+    }
+
     // Client handling
     public void connectClient() throws IOException {
         // TCP connection
@@ -49,15 +58,8 @@ public class Client {
         input.close();
     }
 
-    public GameData getGameData() {
-        return this.data;
-    }
+    // All to be called from an external input
 
-    public void setListener(ClientListener listener) {
-        this.listener = listener;
-    }
-
-    // To be called from an external input
     private synchronized void sendObject(Object obj) {
         try {
             output.writeObject(obj);
@@ -106,8 +108,11 @@ public class Client {
                             break;
                         }
 
+                        // Room creation and join
                         if (msg.equals(Protocol.CREATE_ROOM_SUCCESS)) {
                             System.out.println("Joined the room you created with success");
+
+                            LocalPlayerInfo.nickname = (String)input.readObject();
 
                             if (listener != null) {
                                 listener.onRoomJoined();
@@ -119,25 +124,39 @@ public class Client {
                         if (msg.equals(Protocol.JOIN_ROOM_SUCCESS)) {
                             System.out.println("Joined the room with success");
 
+                            LocalPlayerInfo.nickname = (String)input.readObject();
+
                             if (listener != null) {
                                 listener.onRoomJoined();
                             }
                         }
                         if (msg.equals(Protocol.JOIN_ROOM_FAILED_NAME)) {
-                            System.out.println("Error joining the room: room doesnt exist");
-
+                            System.out.println("Failed to join the room: room doesnt exist");
+                            
                             if (listener != null) {
                                 listener.onFailedJoinName();
                             }
                         }
                         if (msg.equals(Protocol.JOIN_ROOM_FAILED_PIN)) {
-                            System.out.println("Error joining the room: wrong pin");
+                            System.out.println("Failed to join the room: wrong pin");
 
                             if (listener != null) {
                                 listener.onFailedJoinPin();
                             }
                         }
 
+                        // Player is flagged as admin in his room
+                        if (msg.equals(Protocol.ADMIN)) {
+                            System.out.println("You are admin");
+
+                            LocalPlayerInfo.admin = true;
+
+                            if (listener != null) {
+                                listener.onUpdateUi();
+                            }
+                        }
+
+                        // Game starting
                         if (msg.equals(Protocol.GAME_START_SUCCESS)) {
                             System.out.println("Game started");    
                         }
@@ -145,6 +164,7 @@ public class Client {
                             System.out.println("Failed to start the game");    
                         }
 
+                        // Game data
                         if (msg.equals(Protocol.GAME_DATA_FLAG)) {
                             data = (GameData)input.readObject();
                             System.out.println(data.toString());
@@ -153,13 +173,15 @@ public class Client {
                                 listener.onGameData(data);
                             }
                         }
-                        if (msg.equals(Protocol.CHOICE_GET)) {
-                            System.out.println("INSERISCI SCELTA: ");
-                        }
 
+                        // Tells the winner (end of the game)
                         if (msg.equals(Protocol.WINNER_FLAG)) {
-                            Object data = (String)input.readObject();
+                            String data = (String)input.readObject();
                             System.out.println("VINCITORE: " + data);
+
+                            if (listener != null) {
+                                listener.onEndGame(data);
+                            }
                         }
                     }
                 } catch (IOException e) {

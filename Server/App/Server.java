@@ -1,6 +1,7 @@
-package Server;
+package Server.App;
 
-import Model.*;
+import Server.Acceptor;
+import Shared.*;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -115,7 +116,7 @@ public class Server {
         return true;
     }
 
-    public synchronized int joinRoom(ServerThread client, String roomName, String roomPin, String nickname) {
+    public synchronized int joinRoom(ServerThread client, String roomName, String roomPin, String[] nickname) {
         // Find by name
         for (Room room : rooms) {
             if (room.getRoomName().equals(roomName)) {
@@ -134,10 +135,12 @@ public class Server {
 
     public static void main(String[] args) {
         try {
-            Server server = new Server(6060);
+            Server server = new Server(ConnectionData.PORT);
             server.start();
 
-            while (true) {}
+            while (true) {
+                //TODO server console
+            }
         } catch (Exception e) {
             System.out.println("Fatal error: " + e.getMessage());
         }

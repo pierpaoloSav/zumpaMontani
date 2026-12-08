@@ -1,13 +1,21 @@
-package Client;
+package Client.App;
 
+import Client.Controller.GameController;
+import Client.Controller.RoomController;
+import Client.Core.Client;
+import Client.Core.ClientListener;
 import Client.Ui.*;
-import Model.GameData;
+import Shared.*;
 import java.awt.*;
 import javax.swing.*;
 
+//TODO BIG TESTING then
+//TODO error protocols where missing
+//TODO then ui timer and room name and pin visible only for admin
+
 public class Game {
     public static void main(String[] args) {
-        Client comm = new Client("localhost", 6060);
+        Client comm = new Client(ConnectionData.NAME, ConnectionData.PORT);
 
         SwingUtilities.invokeLater(() -> {
             JFrame frame = new JFrame("Zumpa Motani");
@@ -30,19 +38,30 @@ public class Game {
 
                 @Override
                 public void onFailedJoinName() {
+                    // Failed because of name of the room
                     SwingUtilities.invokeLater(() -> room.nameError());
                 }
 
                 @Override 
                 public void onFailedJoinPin() {
+                    // Failed because of wrong pin
                     SwingUtilities.invokeLater(() -> room.pinError());
+                }
+
+                @Override 
+                public void onUpdateUi() {
+                    // When something external changes the visibility of components
+                    SwingUtilities.invokeLater(() -> game.updateVisibility());
                 }
 
                 @Override
                 public void onGameData(GameData data) {
-                    SwingUtilities.invokeLater(() -> {
-                        game.setGameData(data);
-                    });
+                    SwingUtilities.invokeLater(() -> game.setGameData(data));
+                }
+
+                @Override 
+                public void onEndGame(String winner) {
+                    SwingUtilities.invokeLater(() -> game.waitStart(winner));
                 }
             });
 

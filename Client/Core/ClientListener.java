@@ -1,6 +1,6 @@
-package Client;
+package Client.Core;
 
-import Model.GameData;
+import Shared.GameData;
 
 /**
  * ClientListener is used to do things in the Ui when something happens in the model 
@@ -10,5 +10,8 @@ public interface ClientListener {
     void onRoomJoined();
     void onFailedJoinName();
     void onFailedJoinPin();
+
+    void onUpdateUi();
     void onGameData(GameData data);
+    void onEndGame(String winner);
 }
