@@ -47,7 +47,7 @@ public class RoomData implements Serializable {
             throw new IllegalArgumentException("Numero massimo di giocatori non valido (minimo " + MIN_PLAYERS + " e massimo " + MAX_PLAYERS + ")");
         }
         if (minPlayers < MIN_PLAYERS || minPlayers > maxPlayers) {
-            throw new IllegalArgumentException("Numero minimo di giocatori non valido (minimo " + MIN_PLAYERS + " e massimo " + maxPlayers + ")");
+            throw new IllegalArgumentException("Numero minimo di giocatori non valido (minimo " + MIN_PLAYERS + " e massimo " + MAX_PLAYERS + ")");
         }
         if (actionTimer < MIN_ACTION_TIMER || actionTimer > MAX_ACTION_TIMER) {
             throw new IllegalArgumentException("Timer azione non valido (minimo " + MIN_ACTION_TIMER + " e massimo " + MAX_ACTION_TIMER + ")");
@@ -66,6 +66,21 @@ public class RoomData implements Serializable {
         this.timeoutKick = timeoutKick;
     }
 
+    public RoomData(RoomData copy) {
+        if (copy == null) {
+            throw new IllegalArgumentException("RoomData da copiare non può essere null");
+        }
+
+        this.firstAdminNickname = copy.getFirstAdminNickname();
+        this.roomName = copy.getRoomName();
+        this.pin = copy.getPin();
+        this.nLives = copy.getnLives();
+        this.maxPlayers = copy.getMaxPlayers();
+        this.minPlayers = copy.getMinPlayers();
+        this.actionTimer = copy.getActionTimer();
+        this.timeoutKick = copy.getTimeoutKick();
+    }
+ 
     public String getFirstAdminNickname() {
         return firstAdminNickname;
     }

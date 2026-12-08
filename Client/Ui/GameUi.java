@@ -24,6 +24,7 @@ public class GameUi extends JPanel {
 
     // Players
     private final JLabel nicknameLabel = new JLabel();
+    private final JLabel roomInfoLabel = new JLabel();
     private final List<PlayerUi> players = new ArrayList<>();
 
     // Table
@@ -93,6 +94,9 @@ public class GameUi extends JPanel {
         nicknameLabel.setForeground(Color.WHITE);
         nicknameLabel.setFont(nicknameLabel.getFont().deriveFont(Font.BOLD, 18f));
 
+        roomInfoLabel.setForeground(Color.WHITE);
+        roomInfoLabel.setFont(roomInfoLabel.getFont().deriveFont(Font.PLAIN, 12f));
+
         waitLabel.setForeground(Color.WHITE);
         waitLabel.setFont(waitLabel.getFont().deriveFont(Font.BOLD, 22f));
         waitLabel.setHorizontalAlignment(SwingConstants.CENTER);
@@ -106,6 +110,7 @@ public class GameUi extends JPanel {
         endTurnLabel.setHorizontalAlignment(SwingConstants.CENTER);
 
         add(nicknameLabel);
+        add(roomInfoLabel);
         add(waitLabel);
         add(winnerLabel);
         add(endTurnLabel);
@@ -300,6 +305,14 @@ public class GameUi extends JPanel {
         Dimension nicknameSize = nicknameLabel.getPreferredSize();
         nicknameLabel.setBounds(BUTTON_MARGIN, BUTTON_MARGIN, nicknameSize.width, nicknameSize.height);
 
+        Dimension roomInfoSize = roomInfoLabel.getPreferredSize();
+        roomInfoLabel.setBounds(
+            BUTTON_MARGIN,
+            BUTTON_MARGIN + nicknameSize.height + 4,
+            Math.max(300, roomInfoSize.width),
+            roomInfoSize.height
+        );
+
         // Winner and end of the turn (never visible together), top center
         winnerLabel.setBounds(0, BUTTON_MARGIN, width, 40);
         endTurnLabel.setBounds(0, BUTTON_MARGIN, width, 40);
@@ -403,6 +416,24 @@ public class GameUi extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         nicknameLabel.setText(LocalPlayerInfo.nickname == null ? "" : "IL TUO NOME: " + LocalPlayerInfo.nickname);
+
+        RoomData roomInfo = LocalPlayerInfo.roomInfo;
+        if (roomInfo == null) {
+            roomInfoLabel.setText("");
+        } else {
+            roomInfoLabel.setText(
+                "<html>"
+                + "Admin: " + roomInfo.getFirstAdminNickname() + "<br>"
+                + "Stanza: " + roomInfo.getRoomName() + "<br>"
+                + "PIN: " + roomInfo.getPin() + "<br>"
+                + "Vite: " + roomInfo.getnLives() + "<br>"
+                + "Giocatori: " + roomInfo.getMinPlayers() + "-" + roomInfo.getMaxPlayers() + "<br>"
+                + "Timer azione: " + roomInfo.getActionTimer() + " s<br>"
+                + "Turni prima del kick: " + roomInfo.getTimeoutKick()
+                + "</html>"
+            );
+        }
+
         updateVisibility();
 
         super.paintComponent(g);

@@ -151,12 +151,26 @@ public class RoomUi extends JPanel {
     }
 
     // Errors
+    public void roomCreationError() {
+        //the only possible cause is the name already existing
+        JOptionPane.showMessageDialog(this, "Esiste già una stanza con questo nome", "Errore", JOptionPane.ERROR_MESSAGE);
+    }
+
     public void nameError() {
         JOptionPane.showMessageDialog(this, "Stanza non trovata, prova un altro nome", "Errore", JOptionPane.ERROR_MESSAGE);
     }
 
     public void pinError() {
         JOptionPane.showMessageDialog(this, "Pin errato", "Errore", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public void tooManyPlayerError() {
+        JOptionPane.showMessageDialog(this, "Limite di giocatori in stanza raggiunto", "Errore", JOptionPane.ERROR_MESSAGE);
+    }
+
+    public void gameStartError() {
+        //the only possible cause is not enough people to start
+        JOptionPane.showMessageDialog(this, "Troppi pochi giocatori per iniziare", "Errore", JOptionPane.ERROR_MESSAGE);
     }
 
     // Style

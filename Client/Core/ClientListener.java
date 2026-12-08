@@ -7,9 +7,12 @@ import Shared.GameData;
  * Methods are called in the model (listening) but defined outside
  */
 public interface ClientListener {
+    void onRoomCreationFailed();
     void onRoomJoined();
     void onFailedJoinName();
     void onFailedJoinPin();
+    void onFailedGameStart();
+    void onFailedJoinFullRoom();
 
     void onUpdateUi();
     void onGameData(GameData data);

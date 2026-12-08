@@ -69,7 +69,13 @@ public class ServerThread extends Thread {
     }
 
     public void notifyAdmin() {
-        this.sendObject(Protocol.ADMIN);    
+        this.sendObject(Protocol.ADMIN);
+        if (room != null) {
+            RoomData toSend = new RoomData(room.getData());    
+            this.sendObject(toSend);
+        } else {
+            this.sendObject(null);
+        }
     }
 
     public void notifyGameStart() {
@@ -127,6 +133,9 @@ public class ServerThread extends Thread {
                         }
                         else if (result == 2) {
                             this.sendObject(Protocol.JOIN_ROOM_FAILED_PIN);
+                        }
+                        else if (result == 3) {
+                            this.sendObject(Protocol.JOIN_ROOM_FAILED_FULL);
                         }
                     }
 

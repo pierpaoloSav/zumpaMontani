@@ -9,10 +9,6 @@ import Shared.*;
 import java.awt.*;
 import javax.swing.*;
 
-//TODO BIG TESTING then
-//TODO error protocols where missing
-//TODO then ui timer and room name and pin visible only for admin
-
 public class Game {
     public static void main(String[] args) {
         Client comm = new Client(ConnectionData.NAME, ConnectionData.PORT);
@@ -30,6 +26,11 @@ public class Game {
 
             // Listen for room joining or data updates
             comm.setListener(new ClientListener() {
+                @Override 
+                public void onRoomCreationFailed() {
+                    SwingUtilities.invokeLater(() -> room.roomCreationError());
+                }
+
                 @Override
                 public void onRoomJoined() {
                     // Room created/joined: switch ui
@@ -46,6 +47,17 @@ public class Game {
                 public void onFailedJoinPin() {
                     // Failed because of wrong pin
                     SwingUtilities.invokeLater(() -> room.pinError());
+                }
+
+                @Override 
+                public void onFailedJoinFullRoom() {
+                    // Failed because the room is full
+                    SwingUtilities.invokeLater(() -> room.tooManyPlayerError());
+                }
+
+                @Override 
+                public void onFailedGameStart() {
+                    SwingUtilities.invokeLater(() -> room.gameStartError());
                 }
 
                 @Override 

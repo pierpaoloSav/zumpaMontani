@@ -120,6 +120,10 @@ public class Client {
                         }
                         if (msg.equals(Protocol.CREATE_ROOM_FAILED)) {
                             System.out.println("Error creating the room");
+
+                            if (listener != null) {
+                                listener.onRoomCreationFailed();
+                            }
                         }
                         if (msg.equals(Protocol.JOIN_ROOM_SUCCESS)) {
                             System.out.println("Joined the room with success");
@@ -144,12 +148,21 @@ public class Client {
                                 listener.onFailedJoinPin();
                             }
                         }
+                        if (msg.equals(Protocol.JOIN_ROOM_FAILED_FULL)) {
+                            System.out.println("Failed to join the room: room is full");
+
+                            if (listener != null) {
+                                listener.onFailedJoinFullRoom();
+                            }
+                        }
 
                         // Player is flagged as admin in his room
                         if (msg.equals(Protocol.ADMIN)) {
+                            RoomData roomData = (RoomData)input.readObject();
                             System.out.println("You are admin");
 
                             LocalPlayerInfo.admin = true;
+                            if (roomData != null) LocalPlayerInfo.roomInfo = new RoomData(roomData);
 
                             if (listener != null) {
                                 listener.onUpdateUi();
@@ -161,7 +174,11 @@ public class Client {
                             System.out.println("Game started");    
                         }
                         if (msg.equals(Protocol.GAME_START_FAILED)) {
-                            System.out.println("Failed to start the game");    
+                            System.out.println("Failed to start the game");   
+                            
+                            if (listener != null) {
+                                listener.onFailedGameStart();
+                            }
                         }
 
                         // Game data

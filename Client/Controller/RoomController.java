@@ -1,5 +1,6 @@
 package Client.Controller;
 
+import Client.App.LocalPlayerInfo;
 import Client.Core.Client;
 import Client.Ui.RoomUi;
 import Shared.*;
@@ -30,6 +31,7 @@ public class RoomController {
                 view.getTimeoutKick()
             );
 
+            LocalPlayerInfo.roomInfo = new RoomData(roomData); 
             model.sendCreateRoom(roomData);
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(view, ex.getMessage(), "Errore", JOptionPane.ERROR_MESSAGE);

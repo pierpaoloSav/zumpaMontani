@@ -16,6 +16,7 @@ public class Room extends Thread {
     private final PlayersHandler pool;
     private final PlayersHandler turnPool; 
     private ServerThread admin;
+    private boolean closed = false;
     
     // Game variables
     private RoomData roomData;
@@ -37,8 +38,16 @@ public class Room extends Thread {
         return roomData.getRoomName();
     }
 
+    public synchronized RoomData getData() {
+        return roomData;
+    }
+
     public synchronized void setClientData(Object data) {
         this.clientData = data;
+    }
+
+    private synchronized boolean isEmpty() {
+        return pool.size() == 0;
     }
 
     // Room 
@@ -53,6 +62,7 @@ public class Room extends Thread {
     }
 
     public synchronized void closeRoom() {
+        this.closed = true;
         for (Player player : pool) {
             try {
                 player.getClient().notifyClose();
@@ -63,8 +73,12 @@ public class Room extends Thread {
         }
     }
 
+    public boolean toDelete() {
+        return this.closed;
+    }
+
     // Clients
-    public synchronized boolean joinRoom(ServerThread client, String pin, String[] nickname) {
+    public synchronized int joinRoom(ServerThread client, String pin, String[] nickname) {
         if (this.roomData.getPin().equals(pin) && 
             this.roomData.getMaxPlayers() > this.pool.size()
         ) {
@@ -77,8 +91,6 @@ public class Room extends Thread {
                 nickname[0] += String.valueOf(i);
             }
             this.pool.add(new Player(nickname[0], client)); 
-
-            System.out.println("N client: " + this.pool.size());
 
             // Set admin 
             if (this.pool.size() == 1) {
@@ -99,10 +111,11 @@ public class Room extends Thread {
             }
         }
         else {
-            return false;
+            if (!this.roomData.getPin().equals(pin)) return 1;
+            if (!(this.roomData.getMaxPlayers() > this.pool.size())) return 2;
         } 
 
-        return true;
+        return 0;
     }
 
     public synchronized boolean removeClient(ServerThread client) {
@@ -133,7 +146,7 @@ public class Room extends Thread {
             }
 
             // Find new admin (take the first)
-            if (client == this.admin) {
+            if (client == this.admin && !this.isEmpty()) {
                 this.admin = this.pool.get(0).getClient();
                 admin.notifyAdmin();
             }
@@ -173,7 +186,6 @@ public class Room extends Thread {
                     player.getClient().notifyGameStart();
             }
 
-            System.out.println("GAME STARTING");
             this.gameStarted = true;   
         }
 
@@ -238,6 +250,11 @@ public class Room extends Thread {
     }
 
     public void gameLoop() {
+        if (this.isEmpty()) {
+            gameStarted = false;
+            return;
+        }
+
         // Prepare class variables
         shuffleDeck();
         uncoveredCards.clear();
@@ -495,7 +512,11 @@ public class Room extends Thread {
         }
 
         // Check if there is only one player playing
-        if (turnPool.size() <= 1) {
+        if (turnPool.size() == 0) {
+            gameStarted = false;
+            return;
+        }
+        if (turnPool.size() == 1) {
             String winner = turnPool.get(0).getNickname();
             for (Player player : pool) {
                 player.getClient().sendWinner(winner);
@@ -507,7 +528,7 @@ public class Room extends Thread {
         // Wait for new round
         if (gameStarted) {
             try {
-                Thread.sleep(5000);
+                Thread.sleep(10000);
             } catch (InterruptedException e) {
                 System.err.println("Error sleeping: " + e.getMessage());
             }
@@ -518,10 +539,7 @@ public class Room extends Thread {
     @Override 
     public void run() {
         // Wait initial connection
-        while (true) {
-            synchronized (this) {
-                if (pool.size() > 0) break;
-            }
+        while (isEmpty()) {
             try {
                 Thread.sleep(50);
             } catch (InterruptedException e) {
@@ -530,15 +548,16 @@ public class Room extends Thread {
         }
 
         // Loop until room is empty
-        while (pool.size() > 0) {
-            // Wait command for new game to start
-            while (!gameStarted) {
+        while (!isEmpty()) {
+            // Wait command for new game to start (or for the room to be emptied)
+            while (!gameStarted && !isEmpty()) {
                 try {
                     Thread.sleep(100);
                 } catch (InterruptedException e) {
                     System.err.println("Error sleeping: " + e.getMessage());
                 }
             }
+            if (isEmpty()) break;
 
             // Init new game
             gameData = new GameData();
@@ -550,7 +569,7 @@ public class Room extends Thread {
             }
 
             // Game loop
-            while (gameStarted) {
+            while (gameStarted && !isEmpty()) {
                 gameLoop();
             }
         }

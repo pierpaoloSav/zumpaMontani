@@ -120,17 +120,22 @@ public class Server {
         // Find by name
         for (Room room : rooms) {
             if (room.getRoomName().equals(roomName)) {
-                if (room.joinRoom(client, roomPin, nickname)) {
+                int result = room.joinRoom(client, roomPin, nickname);
+                if (result == 0) {
                     this.waitingPool.remove(client);
                     client.setRoom(room);
                     return 0;
                 }
                 else {
-                    return 2;
+                    return result+1;
                 }
             }
         }
         return 1;
+    }
+
+    public synchronized void removeRooms() {
+        rooms.removeIf(Room::toDelete);
     }
 
     public static void main(String[] args) {
@@ -139,7 +144,13 @@ public class Server {
             server.start();
 
             while (true) {
-                //TODO server console
+                //? create a separate thread and use the main loop for a console
+                Thread.sleep(100);
+                try {
+                    server.removeRooms();
+                } catch (RuntimeException e) {
+                    System.err.println("Error removing rooms:" + e.getMessage());
+                }
             }
         } catch (Exception e) {
             System.out.println("Fatal error: " + e.getMessage());
