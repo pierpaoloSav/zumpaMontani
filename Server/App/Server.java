@@ -1,11 +1,11 @@
 package Server.App;
 
-import Server.Acceptor;
 import Shared.*;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
+import java.util.Scanner;
 
 public class Server {
     // Connection variables
@@ -39,6 +39,23 @@ public class Server {
         this.acceptor = new Acceptor(this);
         this.acceptor.setDaemon(true);
         this.acceptor.start();
+
+        // Open closing rooms
+        Thread roomCloser = new Thread(
+            () -> {
+                while (!Thread.currentThread().isInterrupted()) {
+                    removeRooms();
+
+                    try {
+                        Thread.sleep(1000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            }
+        );
+        roomCloser.setDaemon(true);
+        roomCloser.start();
     }
 
     public synchronized void shutdown() {
@@ -143,15 +160,16 @@ public class Server {
             Server server = new Server(ConnectionData.PORT);
             server.start();
 
+            // Server console
+            Scanner s = new Scanner(System.in);
             while (true) {
-                //? create a separate thread and use the main loop for a console
-                Thread.sleep(100);
-                try {
-                    server.removeRooms();
-                } catch (RuntimeException e) {
-                    System.err.println("Error removing rooms:" + e.getMessage());
+                String cmd = s.nextLine();
+
+                if (cmd.equals("EXIT")) {
+                    break;
                 }
             }
+            s.close();
         } catch (Exception e) {
             System.out.println("Fatal error: " + e.getMessage());
         }

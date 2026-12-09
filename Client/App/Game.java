@@ -8,6 +8,7 @@ import Client.Ui.*;
 import Shared.*;
 import java.awt.*;
 import javax.swing.*;
+import java.net.URL;
 
 public class Game {
     public static void main(String[] args) {
@@ -84,6 +85,11 @@ public class Game {
             frame.setMinimumSize(new Dimension(1200, 800));
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
+            URL iconURL = Game.class.getResource("/Client/resources/icon.png");
+            if (iconURL == null) {
+                throw new RuntimeException("Icon not found");
+            }
+            frame.setIconImage(new ImageIcon(iconURL).getImage());
         });
 
         // Run communication

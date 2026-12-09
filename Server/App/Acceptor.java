@@ -1,6 +1,4 @@
-package Server;
-
-import Server.App.Server;
+package Server.App;
 
 /**
  * Simple thread that handles the acception of new clients and passes them to the server

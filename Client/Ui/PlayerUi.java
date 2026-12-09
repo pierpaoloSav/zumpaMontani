@@ -49,7 +49,7 @@ public class PlayerUi extends JPanel {
     static {
         try {
             URL resource =
-                PlayerUi.class.getResource("resources/change_symbol.png");
+                PlayerUi.class.getResource("/Client/resources/change_symbol.png");
 
             if (resource != null) {
                 changeImage = ImageIO.read(resource);

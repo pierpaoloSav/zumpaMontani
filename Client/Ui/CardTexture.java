@@ -50,17 +50,11 @@ public class CardTexture extends JPanel {
     static {
         try {
             URL resource =
-                CardTexture.class.getResource("resources/cardsheet.png");
+                CardTexture.class.getResource("/Client/resources/cardsheet.png");
 
             if (resource != null) {
                 spriteSheet = ImageIO.read(resource);
             } else {
-                spriteSheet = ImageIO.read(
-                    new File("resources/cardsheet.png")
-                );
-            }
-
-            if (spriteSheet == null) {
                 throw new IOException("Invalid image format");
             }
 
@@ -86,18 +80,12 @@ public class CardTexture extends JPanel {
     private static BufferedImage loadTexture(String fileName) {
         try {
             URL resource =
-                CardTexture.class.getResource("resources/" + fileName);
+                CardTexture.class.getResource("/Client/resources/" + fileName);
 
             BufferedImage image;
             if (resource != null) {
                 image = ImageIO.read(resource);
             } else {
-                image = ImageIO.read(
-                    new File("resources/" + fileName)
-                );
-            }
-
-            if (image == null) {
                 throw new IOException("Invalid image format");
             }
 
